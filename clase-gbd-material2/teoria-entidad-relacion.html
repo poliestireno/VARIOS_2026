@@ -949,6 +949,13 @@
     <div class="callout">
       <div class="callout-title">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+        Una sola convención en este módulo
+      </div>
+      <p>En el mundo existen <strong>dos formas</strong> de colocar las cardinalidades: junto a la entidad a la que <em>se refieren</em> (como se ve en muchos libros y en UML) o, como hacemos aquí, <strong>junto a la entidad de enfrente</strong>. En este módulo usamos <strong>siempre la segunda</strong>: el par (mín,máx) que ves junto a una entidad X dice <em>cuántas X</em> se relacionan con <strong>una</strong> instancia de la entidad contraria. Ejemplo: en «Edificio (1,1) &mdash; Sala (1,N)», cada sala está en 1 edificio y cada edificio tiene entre 1 y N salas. Si consultas otras fuentes y ves los números al revés, no es un error: es la otra convención. En los ejercicios y exámenes, usa siempre esta.</p>
+    </div>
+    <div class="callout">
+      <div class="callout-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
         El enunciado cambia la cardinalidad
       </div>
       <p>Si en vez de una VTC hubiera coches autónomos y normales, el lado Persona pasaría a ser <code class="inline">(0,N)</code>: es opcional que haya conductor. La cardinalidad no es un dato fijo del modelo &mdash; depende siempre de lo que diga el enunciado concreto.</p>
