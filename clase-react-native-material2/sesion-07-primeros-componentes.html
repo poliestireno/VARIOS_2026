@@ -738,7 +738,7 @@
   );
 }</code></pre>
     </div>
-    <p>Tres diferencias que se notan desde la primera línea: se usa <code class="inline">className</code> en lugar de <code class="inline">class</code> (porque <code class="inline">class</code> es palabra reservada en JavaScript), los atributos van en camelCase (<code class="inline">onClick</code>, no <code class="inline">onclick</code>), y cualquier <code class="inline">{'{ }'}</code> abre una ventana a JavaScript de verdad: puedes meter una variable, una operación, una llamada a función o un condicional corto &mdash; pero no una sentencia como un <code class="inline">if</code> completo, solo expresiones que devuelven un valor.</p>
+    <p>Tres diferencias que se notan desde la primera línea: se usa <code class="inline">className</code> en lugar de <code class="inline">class</code> (porque <code class="inline">class</code> es palabra reservada en JavaScript), los atributos van en camelCase (<code class="inline">onClick</code>, no <code class="inline">onclick</code>), y cualquier <code class="inline">{{ }}</code> abre una ventana a JavaScript de verdad: puedes meter una variable, una operación, una llamada a función o un condicional corto &mdash; pero no una sentencia como un <code class="inline">if</code> completo, solo expresiones que devuelven un valor.</p>
     <div class="callout">
       <div class="callout-title">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
@@ -1033,7 +1033,7 @@
       <div class="step-chip">2</div>
       <div class="step-body">
         <h3>Prepara un array de datos</h3>
-        <p>Crea un array con 3 o 4 objetos <code class="inline">{'{ id, nombre, rol }'}</code>, con datos inventados de un equipo de trabajo.</p>
+        <p>Crea un array con 3 o 4 objetos <code class="inline">{{ id, nombre, rol }}</code>, con datos inventados de un equipo de trabajo.</p>
         <details class="solucion">
           <summary>Ver solución</summary>
           <div class="code-panel">
@@ -1121,7 +1121,7 @@
         Reto extra
       </div>
       <p>Añade una prop <code class="inline">foto</code> con una URL y muestra una <code class="inline">&lt;img&gt;</code> en la tarjeta (búscate avatares de prueba en <code class="inline">https://i.pravatar.cc/150?img=N</code>).</p>
-      <p>Añade una prop booleana <code class="inline">destacado</code> y, cuando sea <code class="inline">true</code>, muestra una estrella ⭐ junto al nombre usando un <code class="inline">{'{destacado && <span>⭐</span>}'}</code> dentro del JSX.</p>
+      <p>Añade una prop booleana <code class="inline">destacado</code> y, cuando sea <code class="inline">true</code>, muestra una estrella ⭐ junto al nombre usando un <code class="inline">{{destacado &amp;&amp; &lt;span&gt;⭐&lt;/span&gt;}}</code> dentro del JSX.</p>
       <details class="solucion">
           <summary>Ver solución</summary>
           <div class="code-panel">

@@ -484,6 +484,24 @@
   @media (prefers-reduced-motion: no-preference) {
     .step { transition: none; }
   }
+
+  .sub-title { font-family: "Lexend", ui-sans-serif, system-ui, sans-serif; font-weight: 600; font-size: 1.12rem; margin: 34px 0 8px; display: flex; align-items: baseline; gap: 10px; }
+  .sub-num { flex: none; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12.5px; color: var(--accent-ink); background: var(--accent); border-radius: 6px; padding: 2px 8px; }
+  ul.lista-exp, ol.lista-exp { margin: 0 0 14px; padding-left: 22px; }
+  ul.lista-exp li, ol.lista-exp li { margin-bottom: 7px; }
+  .tabla-wrap { overflow-x: auto; margin: 14px 0; }
+  table.estado { border-collapse: collapse; width: 100%; font-size: 13.5px; background: var(--surface); }
+  table.estado th, table.estado td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+  table.estado th { background: var(--line-soft); font-family: "Lexend", sans-serif; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); }
+  details.solucion { margin: 14px 0 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 0 16px; }
+  details.solucion summary { cursor: pointer; font-family: "Lexend", sans-serif; font-weight: 600; font-size: 14px; color: var(--accent); padding: 12px 0; }
+  details.solucion[open] summary { border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+  details.solucion .code-panel { margin: 0 0 14px; }
+  details.solucion .real { font-size: 14.5px; padding-bottom: 14px; }
+  details.solucion p { font-size: 14.5px; }
+  .diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); margin: 16px 0; padding: 14px; display: flex; justify-content: center; overflow-x: auto; }
+  .diagram svg { max-width: 100%; height: auto; }
+  .diagram-caption { text-align: center; color: var(--muted); font-size: 13px; margin: -8px 0 16px; }
 </style>
 
 <div class="page">
@@ -514,7 +532,12 @@
 
   <section class="block prose">
     <h2 class="block-title">Props a través de varios niveles</h2>
-    <p>Cuando un componente hijo necesita avisar a su padre de que algo ha pasado (un clic, un envío de formulario), el padre le pasa una función por props, y el hijo simplemente la llama en el momento adecuado. El hijo no sabe ni le importa qué hace esa función por dentro &mdash; solo la ejecuta.</p>
+    <p>Una app de React es un <strong>árbol de componentes</strong>: un componente «padre» usa a otros «hijos» dentro de su JSX, y estos a su vez a otros. Entre ellos solo hay <strong>dos canales de comunicación</strong>, y los dos son props:</p>
+    <ul class="lista-exp">
+      <li><strong>Los datos bajan:</strong> el padre pasa datos al hijo (<code class="inline">&lt;Avatar nombre="Marta" /&gt;</code>).</li>
+      <li><strong>Los avisos suben:</strong> cuando el hijo necesita decirle algo al padre (hay un clic, se ha enviado un formulario), el padre le pasa <strong>una función</strong> por props y el hijo la llama en el momento adecuado.</li>
+    </ul>
+    <h3 class="sub-title"><span class="sub-num">1</span>Los datos bajan: de App a Avatar pasando por Perfil</h3>
     <div class="code-panel">
       <div class="term-bar"><span></span><span></span><span></span></div>
       <pre><code><span class="kw">function</span> <span class="tag">App</span>() {
@@ -539,12 +562,15 @@
   <span class="kw">return</span> &lt;<span class="tag">p</span>&gt;{puntos} pts&lt;/<span class="tag">p</span>&gt;;
 }</code></pre>
     </div>
-    <p><code class="inline">App</code> nunca le pasa nada directamente a <code class="inline">Avatar</code> ni a <code class="inline">Puntuacion</code>: <code class="inline">Perfil</code> hace de intermediario, cogiendo el objeto <code class="inline">usuario</code> y repartiendo trozos de él. Ahora, el mismo patrón pero con una función en vez de un dato:</p>
+    <p>Este es el árbol que forman, y por dónde baja cada dato:</p>
+    <div class="tabla-wrap"><table class="estado"><thead><tr><th>Componente</th><th>Qué recibe</th><th>Qué hace con ello</th></tr></thead><tbody><tr><td><code class="inline">App</code></td><td>Nada (es la raíz)</td><td>Crea el objeto <code class="inline">usuario</code> y se lo pasa a <code class="inline">Perfil</code></td></tr><tr><td><code class="inline">Perfil</code></td><td><code class="inline">usuario</code> (objeto entero)</td><td>Lo <strong>reparte</strong>: el nombre a <code class="inline">Avatar</code> y los puntos a <code class="inline">Puntuacion</code></td></tr><tr><td><code class="inline">Avatar</code></td><td><code class="inline">nombre = "Marta"</code></td><td>Pinta solo la primera letra, con <code class="inline">nombre.charAt(0)</code> (la posición 0 del texto): «M»</td></tr><tr><td><code class="inline">Puntuacion</code></td><td><code class="inline">puntos = 120</code></td><td>Pinta «120 pts»</td></tr></tbody></table></div>
+    <p><code class="inline">App</code> nunca le pasa nada directamente a <code class="inline">Avatar</code> ni a <code class="inline">Puntuacion</code>: <code class="inline">Perfil</code> hace de intermediario. Y fíjate en <code class="inline">({ usuario })</code> en los parámetros: es la <strong>desestructuración</strong> de props de la sesión 7, que saca <code class="inline">usuario</code> del objeto de props.</p>
+    <h3 class="sub-title"><span class="sub-num">2</span>Los avisos suben: pasar una función por props</h3>
     <div class="code-panel">
       <div class="term-bar"><span></span><span></span><span></span></div>
       <pre><code><span class="kw">function</span> <span class="tag">App</span>() {
-  <span class="kw">function</span> <span class="tag">saludar</span>(nombre) {
-    alert(<span class="str">`Hola, </span>${nombre}<span class="str">`</span>);
+  <span class="kw">function</span> saludar(nombre) {
+    alert(<span class="str">`Hola, ${nombre}`</span>);
   }
   <span class="kw">return</span> &lt;<span class="tag">Perfil</span> <span class="prop">onSaludar</span>={saludar} /&gt;;
 }
@@ -553,7 +579,120 @@
   <span class="kw">return</span> &lt;<span class="tag">button</span> <span class="prop">onClick</span>={() =&gt; onSaludar(<span class="str">"Marta"</span>)}&gt;Saludar&lt;/<span class="tag">button</span>&gt;;
 }</code></pre>
     </div>
-    <p>Es la misma idea que ya usaste en la sesión 8 al pasar <code class="inline">onAlternar</code> o <code class="inline">onEliminar</code> a cada tarea de la lista: el dato vive arriba, en el componente que tiene el estado, y las funciones bajan para que los componentes de abajo puedan pedir cambios sin tener acceso directo a ese estado.</p>
+    <p>Aquí el dato que baja <strong>es una función</strong>. Lo que ocurre al hacer clic en el botón, paso a paso:</p>
+    <ol class="lista-exp">
+      <li>Haces clic en el botón, que está dentro de <code class="inline">Perfil</code>.</li>
+      <li><code class="inline">Perfil</code> ejecuta <code class="inline">onSaludar("Marta")</code>. Para <code class="inline">Perfil</code> es solo «una función que me han dado»; no sabe ni le importa qué hace.</li>
+      <li>Esa función resulta ser <code class="inline">saludar</code>, que <strong>vive en <code class="inline">App</code></strong>, así que se ejecuta con acceso a todo lo de <code class="inline">App</code> (su estado, sus otras funciones).</li>
+      <li>Se muestra el alert «Hola, Marta».</li>
+    </ol>
+    <div class="callout">
+      <div class="callout-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+        El nombre empieza por «on»
+      </div>
+      <p>Por convención, las props que son funciones de aviso se llaman <code class="inline">onAlgo</code> (<code class="inline">onSaludar</code>, <code class="inline">onAnadir</code>, <code class="inline">onEliminar</code>), y la función real que las atiende en el padre suele llamarse con un verbo (<code class="inline">saludar</code>, <code class="inline">anadirProducto</code>). Así, al leer el JSX, ves enseguida qué es un evento: <code class="inline">onSaludar={saludar}</code> significa «cuando haya un saludo, ejecuta saludar».</p>
+    </div>
+    <p>Es la misma idea que ya usaste en la sesión 8, solo que ahora la función cruza <strong>de un componente a otro</strong>: el dato (el estado) vive arriba, en el componente que lo necesita compartir, y las funciones bajan para que los de abajo puedan pedir cambios sin tener acceso directo a ese estado.</p>
+  </section>
+
+  <section class="block prose">
+    <h2 class="block-title">Antes del proyecto: una lista de nombres en tres componentes</h2>
+    <p>El proyecto de hoy es una lista de la compra con cuatro componentes. Para no empezar por lo más grande, ensayamos con la versión más pequeña que ya tiene la misma estructura: una <strong>lista de nombres</strong> (la de la sesión 8) <strong>partida en tres componentes</strong>.</p>
+    <div class="code-panel">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="kw">function</span> <span class="tag">App</span>() {
+  <span class="kw">const</span> [nombres, setNombres] = useState&lt;<span class="tag">string</span>[]&gt;([]);
+
+  <span class="kw">function</span> anadirNombre(nombre: <span class="tag">string</span>) {
+    setNombres([...nombres, nombre]);
+  }
+
+  <span class="kw">return</span> (
+    &lt;<span class="tag">div</span>&gt;
+      &lt;<span class="tag">FormularioNombre</span> <span class="prop">onAnadir</span>={anadirNombre} /&gt;
+      &lt;<span class="tag">ListaNombres</span> <span class="prop">nombres</span>={nombres} /&gt;
+    &lt;/<span class="tag">div</span>&gt;
+  );
+}
+
+<span class="kw">function</span> <span class="tag">FormularioNombre</span>({ onAnadir }: { onAnadir: (nombre: <span class="tag">string</span>) =&gt; <span class="tag">void</span> }) {
+  <span class="kw">const</span> [texto, setTexto] = useState(<span class="str">""</span>);
+
+  <span class="kw">function</span> enviar(e: <span class="tag">React</span>.FormEvent) {
+    e.preventDefault();
+    <span class="kw">if</span> (texto.trim() === <span class="str">""</span>) <span class="kw">return</span>;
+    onAnadir(texto);
+    setTexto(<span class="str">""</span>);
+  }
+
+  <span class="kw">return</span> (
+    &lt;<span class="tag">form</span> <span class="prop">onSubmit</span>={enviar}&gt;
+      &lt;<span class="tag">input</span> <span class="prop">value</span>={texto} <span class="prop">onChange</span>={(e) =&gt; setTexto(e.target.value)} /&gt;
+      &lt;<span class="tag">button</span> <span class="kw">type</span>=<span class="str">"submit"</span>&gt;Añadir&lt;/<span class="tag">button</span>&gt;
+    &lt;/<span class="tag">form</span>&gt;
+  );
+}
+
+<span class="kw">function</span> <span class="tag">ListaNombres</span>({ nombres }: { nombres: <span class="tag">string</span>[] }) {
+  <span class="kw">return</span> (
+    &lt;<span class="tag">ul</span>&gt;
+      {nombres.map((n, i) =&gt; (
+        &lt;<span class="tag">li</span> <span class="prop">key</span>={i}&gt;{n}&lt;/<span class="tag">li</span>&gt;
+      ))}
+    &lt;/<span class="tag">ul</span>&gt;
+  );
+}</code></pre>
+    </div>
+    <div class="diagram">
+      <svg viewBox="0 0 560 270" font-family="IBM Plex Sans, sans-serif">
+        <defs>
+          <marker id="flecha" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent-2)"/></marker>
+          <marker id="flechaUp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker>
+        </defs>
+        <rect x="190" y="14" width="180" height="56" rx="6" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="280" y="38" text-anchor="middle" font-size="15" font-weight="600" fill="var(--ink)">App</text>
+        <text x="280" y="58" text-anchor="middle" font-size="11.5" fill="var(--muted)">estado: nombres</text>
+        <rect x="20" y="190" width="220" height="56" rx="6" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="130" y="214" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">FormularioNombre</text>
+        <text x="130" y="234" text-anchor="middle" font-size="11.5" fill="var(--muted)">estado propio: texto</text>
+        <rect x="320" y="190" width="220" height="56" rx="6" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="430" y="214" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">ListaNombres</text>
+        <text x="430" y="234" text-anchor="middle" font-size="11.5" fill="var(--muted)">sin estado</text>
+        <line x1="236" y1="70" x2="150" y2="188" stroke="var(--accent-2)" stroke-width="1.6" marker-end="url(#flecha)"/>
+        <text x="132" y="128" text-anchor="end" font-size="12" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace">onAnadir</text>
+        <text x="132" y="144" text-anchor="end" font-size="11" fill="var(--muted)">(una función)</text>
+        <line x1="345" y1="70" x2="440" y2="188" stroke="var(--accent-2)" stroke-width="1.6" marker-end="url(#flecha)"/>
+        <text x="452" y="128" text-anchor="start" font-size="12" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace">nombres</text>
+        <text x="452" y="144" text-anchor="start" font-size="11" fill="var(--muted)">(un dato)</text>
+        <path d="M205,188 C 215,150 235,110 255,72" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#flechaUp)"/>
+        <text x="262" y="104" text-anchor="start" font-size="11.5" fill="var(--accent)" font-family="IBM Plex Mono, monospace">onAnadir("Ana")</text>
+        <text x="262" y="119" text-anchor="start" font-size="11" fill="var(--muted)">el hijo avisa al padre</text>
+      </svg>
+    </div>
+    <p class="diagram-caption">Las flechas verdes son props que bajan (datos y funciones); la flecha naranja discontinua es el aviso que sube cuando el hijo llama a la función.</p>
+    <h3 class="sub-title"><span class="sub-num">1</span>Quién tiene qué</h3>
+    <div class="tabla-wrap"><table class="estado"><thead><tr><th>Componente</th><th>Estado</th><th>Recibe por props</th><th>Responsabilidad</th></tr></thead><tbody><tr><td><code class="inline">App</code></td><td><code class="inline">nombres</code> (la lista)</td><td>Nada</td><td>Guardar la lista y saber <em>cómo</em> añadir un nombre</td></tr><tr><td><code class="inline">FormularioNombre</code></td><td><code class="inline">texto</code> (el borrador del input)</td><td><code class="inline">onAnadir</code> (función)</td><td>Pedir el nombre al usuario y avisar a <code class="inline">App</code></td></tr><tr><td><code class="inline">ListaNombres</code></td><td>Ninguno</td><td><code class="inline">nombres</code> (dato)</td><td>Pintar la lista; nada más</td></tr></tbody></table></div>
+    <p>Observa el reparto: <strong>el formulario no sabe qué pasa con el nombre</strong> que le entregan a <code class="inline">onAnadir</code> (podría guardarlo, mandarlo a un servidor&hellip;), y <strong>la lista no sabe de dónde vienen</strong> los nombres. Cada pieza hace una cosa y se puede cambiar sin tocar las otras.</p>
+    <h3 class="sub-title"><span class="sub-num">2</span>El recorrido de un nombre</h3>
+    <p>Qué ocurre exactamente cuando escribes «Ana» y pulsas «Añadir»:</p>
+    <div class="tabla-wrap"><table class="estado"><thead><tr><th>Quién</th><th>Qué ocurre</th><th>Estado después</th></tr></thead><tbody><tr><td><code class="inline">FormularioNombre</code></td><td>Escribes «Ana»: cada tecla ejecuta <code class="inline">setTexto</code></td><td><code class="inline">texto = "Ana"</code></td></tr><tr><td><code class="inline">FormularioNombre</code></td><td>Pulsas «Añadir»: se ejecuta <code class="inline">enviar</code>, que llama a <code class="inline">onAnadir("Ana")</code> y vacía el texto</td><td><code class="inline">texto = ""</code></td></tr><tr><td><code class="inline">App</code></td><td><code class="inline">onAnadir</code> era en realidad <code class="inline">anadirNombre</code>: ejecuta <code class="inline">setNombres([...nombres, "Ana"])</code></td><td><code class="inline">nombres = ["Ana"]</code></td></tr><tr><td><code class="inline">App</code></td><td>Cambia su estado, así que React vuelve a ejecutar <code class="inline">App</code> y, con ella, a sus hijos</td><td>&mdash;</td></tr><tr><td><code class="inline">ListaNombres</code></td><td>Recibe <code class="inline">nombres = ["Ana"]</code> por props y pinta un <code class="inline">&lt;li&gt;</code> nuevo</td><td>Se ve «Ana» en la lista</td></tr></tbody></table></div>
+    <p>Nadie ha tocado el DOM ni ha recorrido la lista a mano: se cambia el estado <strong>en un único sitio</strong> (<code class="inline">App</code>) y todo lo que depende de él se actualiza solo.</p>
+    <div class="callout">
+      <div class="callout-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+        &iquest;Dónde pongo cada estado?
+      </div>
+      <p>Regla práctica: <strong>el estado vive en el componente más bajo que lo necesite, y sube solo cuando dos componentes tienen que compartirlo</strong>.</p>
+      <p>Aquí, <code class="inline">texto</code> solo le interesa al formulario (es el borrador de un input), así que se queda dentro. En cambio, <code class="inline">nombres</code> lo necesita el formulario (para añadir) <em>y</em> la lista (para pintar): son «hermanos», y el único sitio común a los dos es su padre, <code class="inline">App</code>. A esto se le llama <strong>elevar el estado</strong>.</p>
+    </div>
+    <div class="checkpoint">
+      <div class="checkpoint-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        Pruébalo
+      </div>
+      <p>Escribe estos tres componentes en tu proyecto y comprueba que se pueden añadir nombres. Después prueba a mover <code class="inline">nombres</code> dentro de <code class="inline">ListaNombres</code> y verás que el formulario ya no tiene forma de modificarlo: ese es el problema que resuelve elevar el estado.</p>
+    </div>
   </section>
 
   <section class="block prose">
@@ -562,14 +701,14 @@
     <div class="code-panel">
       <div class="term-bar"><span></span><span></span><span></span></div>
       <pre><code><span class="com">// Avatar.tsx</span>
-<span class="kw">export function</span> <span class="tag">Avatar</span>({ nombre }) {
+<span class="kw">export</span> <span class="kw">function</span> <span class="tag">Avatar</span>({ nombre }) {
   <span class="kw">return</span> &lt;<span class="tag">p</span> <span class="prop">className</span>=<span class="str">"avatar"</span>&gt;{nombre.charAt(<span class="hl">0</span>)}&lt;/<span class="tag">p</span>&gt;;
 }
 
 <span class="com">// Perfil.tsx</span>
 <span class="kw">import</span> { Avatar } <span class="kw">from</span> <span class="str">"./Avatar"</span>;
 
-<span class="kw">export function</span> <span class="tag">Perfil</span>({ usuario }) {
+<span class="kw">export</span> <span class="kw">function</span> <span class="tag">Perfil</span>({ usuario }) {
   <span class="kw">return</span> (
     &lt;<span class="tag">div</span> <span class="prop">className</span>=<span class="str">"perfil"</span>&gt;
       &lt;<span class="tag">Avatar</span> <span class="prop">nombre</span>={usuario.nombre} /&gt;
@@ -577,19 +716,38 @@
   );
 }</code></pre>
     </div>
-    <p>Cada archivo exporta su componente (con <code class="inline">export</code>, o <code class="inline">export default</code> si es el único que exporta ese archivo) y lo importa quien lo necesite. A cambio de un poco más de navegación entre archivos, ganas que cada uno se entienda solo, sin tener que leer 300 líneas para encontrar un botón.</p>
+    <ul class="lista-exp">
+      <li><code class="inline">export function Avatar</code> dice «este componente se puede usar desde otros archivos». Sin <code class="inline">export</code>, el componente es privado de su archivo.</li>
+      <li><code class="inline">import { Avatar } from "./Avatar"</code> trae el componente. Las <strong>llaves</strong> son obligatorias en este tipo de exportación (con nombre), y el nombre entre llaves debe coincidir con el exportado.</li>
+      <li><code class="inline">"./Avatar"</code> es la <strong>ruta</strong>: <code class="inline">./</code> significa «en esta misma carpeta», y no se escribe la extensión <code class="inline">.tsx</code>. Para subir de carpeta, <code class="inline">../</code>.</li>
+    </ul>
+    <p>Hay dos formas de exportar, y conviene conocerlas porque verás las dos:</p>
+    <div class="tabla-wrap"><table class="estado"><thead><tr><th></th><th>Exportación con nombre</th><th>Exportación por defecto</th></tr></thead><tbody><tr><td>Escribir</td><td><code class="inline">export function Avatar() {...}</code></td><td><code class="inline">export default function Avatar() {...}</code></td></tr><tr><td>Importar</td><td><code class="inline">import { Avatar } from "./Avatar"</code></td><td><code class="inline">import Avatar from "./Avatar"</code> (sin llaves, y puedes llamarlo como quieras)</td></tr><tr><td>Cuántas por archivo</td><td>Las que quieras</td><td>Solo una</td></tr><tr><td>Cuándo</td><td>Archivos con varios componentes o utilidades</td><td>Archivos con un único componente principal (como <code class="inline">App.tsx</code>)</td></tr></tbody></table></div>
+    <p>Una organización típica de carpeta para el proyecto de hoy:</p>
+    <div class="code-panel">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code>src/
+  App.tsx                 <span class="com">// el estado y la composición</span>
+  FormularioProducto.tsx  <span class="com">// un componente por archivo...</span>
+  ListaProductos.tsx
+  Producto.tsx            <span class="com">// ...con el nombre del archivo igual al del componente</span>
+  tipos.ts                <span class="com">// los tipos compartidos (Producto)</span></code></pre>
+    </div>
+    <p>A cambio de un poco más de navegación entre archivos, ganas que cada uno se entienda solo, sin tener que leer 300 líneas para encontrar un botón.</p>
     <div class="callout">
       <div class="callout-title">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-        ¿Cuándo merece la pena partir un componente en dos?
+        &iquest;Cuándo merece la pena partir un componente en dos?
       </div>
-      <p>Buenas señales: el componente hace más de una cosa claramente distinta, una parte de él se repite en otro sitio, o tiene tanto JSX que cuesta encontrar la lógica entre medio. Mala señal para partirlo: hacerlo &ldquo;porque sí&rdquo; cuando todo cabe cómodo y no se reutiliza en ningún otro sitio &mdash; la composición ayuda hasta que empieza a ser más indirección que claridad.</p>
+      <p>Buenas señales: el componente hace más de una cosa claramente distinta, una parte de él se repite en otro sitio, o tiene tanto JSX que cuesta encontrar la lógica entre medio. Mala señal para partirlo: hacerlo «porque sí» cuando todo cabe cómodo y no se reutiliza en ningún otro sitio &mdash; la composición ayuda hasta que empieza a ser más indirección que claridad.</p>
     </div>
   </section>
 
   <section class="block prose">
     <h2 class="block-title">El patrón que vas a usar en el proyecto</h2>
-    <p>El proyecto de hoy sigue un reparto de responsabilidades muy común: un componente &ldquo;de arriba&rdquo; guarda el estado y las funciones que lo modifican, y componentes &ldquo;de abajo&rdquo; solo reciben datos y funciones por props, sin estado propio relevante para la lógica de negocio.</p>
+    <p>El proyecto de hoy sigue exactamente el reparto de la lista de nombres, pero con más piezas: un componente «de arriba» guarda el estado y las funciones que lo modifican, y los componentes «de abajo» solo reciben datos y funciones por props, sin estado propio relevante para la lógica de negocio.</p>
+    <div class="tabla-wrap"><table class="estado"><thead><tr><th>Componente</th><th>Estado propio</th><th>Recibe</th><th>Llama a</th></tr></thead><tbody><tr><td><code class="inline">App</code></td><td><code class="inline">productos</code> (el array)</td><td>Nada</td><td>Las tres funciones que modifican la lista</td></tr><tr><td><code class="inline">FormularioProducto</code></td><td><code class="inline">texto</code> (solo es el borrador del input)</td><td><code class="inline">onAnadir</code></td><td><code class="inline">onAnadir(nombre)</code> al enviar</td></tr><tr><td><code class="inline">ListaProductos</code></td><td>Ninguno</td><td><code class="inline">productos</code>, <code class="inline">onAlternar</code>, <code class="inline">onEliminar</code></td><td>Nada: reparte lo que recibe a cada <code class="inline">Producto</code></td></tr><tr><td><code class="inline">Producto</code></td><td>Ninguno</td><td>Un <code class="inline">producto</code> y las dos funciones</td><td><code class="inline">onAlternar(id)</code> y <code class="inline">onEliminar(id)</code> al hacer clic</td></tr></tbody></table></div>
+    <p>Fíjate en que <code class="inline">ListaProductos</code> es un simple <strong>intermediario</strong>: recibe las funciones de <code class="inline">App</code> y las vuelve a pasar a cada <code class="inline">Producto</code>. A ese pasar-y-pasar a través de varios niveles se le llama a veces <em>prop drilling</em>; con pocos niveles como aquí no es un problema.</p>
     <div class="checkpoint">
       <div class="checkpoint-title">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
@@ -601,32 +759,35 @@
 
   <section class="block">
     <h2 class="block-title">Práctica: lista de la compra</h2>
-    <p style="color:var(--muted); font-size:14.5px; margin-bottom:8px;">El proyecto integrador del bloque: añadir productos, marcarlos como comprados, eliminarlos, y ver un contador de progreso. Como mínimo, tres componentes que se comuniquen por props.</p>
+    <p style="color:var(--muted); font-size:14.5px; margin-bottom:8px;">El proyecto integrador del bloque: añadir productos, marcarlos como comprados, eliminarlos, y ver un contador de progreso. Como mínimo, tres componentes que se comuniquen por props. Intenta cada paso antes de abrir la solución: los pasos 1 a 3 los puedes ir probando según avanzas.</p>
 
     <div class="step">
       <div class="step-chip">1</div>
       <div class="step-body">
         <h3><code class="inline">App</code>: el estado y el contador</h3>
-        <p>El componente principal guarda el array de productos en estado, y calcula cuántos están comprados. Cada producto puede ser <code class="inline">{'{ id, nombre, comprado }'}</code>.</p>
-        <div class="code-panel">
-          <div class="term-bar"><span></span><span></span><span></span></div>
-          <pre><code><span class="kw">type</span> <span class="tag">Producto</span> = { id: <span class="tag">number</span>; nombre: <span class="tag">string</span>; comprado: <span class="tag">boolean</span> };
+        <p>El componente principal guarda el array de productos en estado (cada producto es <code class="inline">{ id, nombre, comprado }</code>), define las tres funciones que lo modifican &mdash; añadir, alternar comprado y eliminar &mdash; y calcula cuántos productos están comprados. Si hiciste la lista de tareas de la sesión 8, es casi lo mismo con otros nombres.</p>
+
+        <details class="solucion">
+          <summary>Ver solución</summary>
+          <div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code><span class="kw">type</span> <span class="tag">Producto</span> = { id: <span class="tag">number</span>; nombre: <span class="tag">string</span>; comprado: <span class="tag">boolean</span> };
 
 <span class="kw">function</span> <span class="tag">App</span>() {
   <span class="kw">const</span> [productos, setProductos] = useState&lt;<span class="tag">Producto</span>[]&gt;([]);
 
-  <span class="kw">function</span> <span class="tag">anadirProducto</span>(nombre: <span class="tag">string</span>) {
-    <span class="kw">const</span> nuevo: <span class="tag">Producto</span> = { id: Date.now(), nombre, comprado: <span class="hl">false</span> };
+  <span class="kw">function</span> anadirProducto(nombre: <span class="tag">string</span>) {
+    <span class="kw">const</span> nuevo: <span class="tag">Producto</span> = { id: <span class="tag">Date</span>.now(), nombre, comprado: <span class="hl">false</span> };
     setProductos([...productos, nuevo]);
   }
 
-  <span class="kw">function</span> <span class="tag">alternarComprado</span>(id: <span class="tag">number</span>) {
+  <span class="kw">function</span> alternarComprado(id: <span class="tag">number</span>) {
     setProductos(
       productos.map((p) =&gt; (p.id === id ? { ...p, comprado: !p.comprado } : p))
     );
   }
 
-  <span class="kw">function</span> <span class="tag">eliminarProducto</span>(id: <span class="tag">number</span>) {
+  <span class="kw">function</span> eliminarProducto(id: <span class="tag">number</span>) {
     setProductos(productos.filter((p) =&gt; p.id !== id));
   }
 
@@ -645,23 +806,27 @@
     &lt;/<span class="tag">div</span>&gt;
   );
 }</code></pre>
-        </div>
-      </div>
+</div>
+          <p>Fíjate en que <code class="inline">App</code> pasa a sus hijos <strong>funciones, no datos sueltos que cambiar</strong>: <code class="inline">onAnadir={anadirProducto}</code>, <code class="inline">onAlternar={alternarComprado}</code>, <code class="inline">onEliminar={eliminarProducto}</code>. Los hijos no ven <code class="inline">setProductos</code>; solo pueden pedir cambios a través de esas tres funciones.</p>
+          <div class="real"><strong>Ejemplo real: el carrito de un supermercado online.</strong> El estado de la compra (qué hay y cuántos llevas) vive en un único sitio, la página principal, y componentes pequeños (la caja de «añadir», cada línea del carrito) piden cambios a través de las funciones que reciben. El contador de comprados <strong>se calcula</strong> con <code class="inline">.filter().length</code> en cada render en lugar de guardarse en otro estado.</div>
+        </details>      </div>
     </div>
-
     <div class="step">
       <div class="step-chip">2</div>
       <div class="step-body">
         <h3><code class="inline">FormularioProducto</code>: solo pide el nombre</h3>
-        <p>Tiene su propio estado local para el texto del input (es un detalle interno suyo, no le importa a <code class="inline">App</code>), y cuando se envía, llama a <code class="inline">onAnadir</code> con el nombre escrito.</p>
-        <div class="code-panel">
-          <div class="term-bar"><span></span><span></span><span></span></div>
-          <pre><code><span class="kw">type</span> <span class="tag">FormularioProductoProps</span> = { onAnadir: (nombre: <span class="tag">string</span>) =&gt; <span class="tag">void</span> };
+        <p>Un componente con su propio estado local para el texto del input (es un detalle interno suyo, no le importa a <code class="inline">App</code>). Al enviarse, llama a la función <code class="inline">onAnadir</code> que recibe por props con el nombre escrito, y vacía el input.</p>
+
+        <details class="solucion">
+          <summary>Ver solución</summary>
+          <div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code><span class="kw">type</span> <span class="tag">FormularioProductoProps</span> = { onAnadir: (nombre: <span class="tag">string</span>) =&gt; <span class="tag">void</span> };
 
 <span class="kw">function</span> <span class="tag">FormularioProducto</span>({ onAnadir }: <span class="tag">FormularioProductoProps</span>) {
   <span class="kw">const</span> [texto, setTexto] = useState(<span class="str">""</span>);
 
-  <span class="kw">function</span> <span class="tag">manejarEnvio</span>(e: <span class="tag">React.FormEvent</span>) {
+  <span class="kw">function</span> manejarEnvio(e: <span class="tag">React</span>.FormEvent) {
     e.preventDefault();
     <span class="kw">if</span> (texto.trim() === <span class="str">""</span>) <span class="kw">return</span>;
     onAnadir(texto);
@@ -675,22 +840,26 @@
         <span class="prop">onChange</span>={(e) =&gt; setTexto(e.target.value)}
         <span class="prop">placeholder</span>=<span class="str">"Nuevo producto"</span>
       /&gt;
-      &lt;<span class="tag">button</span> <span class="prop">type</span>=<span class="str">"submit"</span>&gt;Añadir&lt;/<span class="tag">button</span>&gt;
+      &lt;<span class="tag">button</span> <span class="kw">type</span>=<span class="str">"submit"</span>&gt;Añadir&lt;/<span class="tag">button</span>&gt;
     &lt;/<span class="tag">form</span>&gt;
   );
 }</code></pre>
-        </div>
-      </div>
+</div>
+          <p>Tres detalles: <code class="inline">e.preventDefault()</code> evita que el navegador recargue la página; <code class="inline">React.FormEvent</code> es el tipo del evento de un formulario; y el botón es <code class="inline">type="submit"</code> para que también funcione con la tecla Intro.</p>
+          <div class="real"><strong>Ejemplo real: la barra de «añadir comentario» de un blog.</strong> Un formulario pequeño que solo sabe pedir un texto y entregarlo a quien lo use. El mismo componente serviría para añadir productos, comentarios o tareas cambiando solo la función que le pasas por <code class="inline">onAnadir</code>.</div>
+        </details>      </div>
     </div>
-
     <div class="step">
       <div class="step-chip">3</div>
       <div class="step-body">
         <h3><code class="inline">ListaProductos</code> y <code class="inline">Producto</code>: recorrer y delegar</h3>
-        <p><code class="inline">ListaProductos</code> solo recorre el array con <code class="inline">.map()</code> y reparte props a cada <code class="inline">Producto</code>; no tiene lógica propia. <code class="inline">Producto</code> muestra un elemento y llama a las funciones que recibe cuando hace falta.</p>
-        <div class="code-panel">
-          <div class="term-bar"><span></span><span></span><span></span></div>
-          <pre><code><span class="kw">type</span> <span class="tag">ListaProductosProps</span> = {
+        <p><code class="inline">ListaProductos</code> solo recorre el array con <code class="inline">.map()</code> y reparte props a cada <code class="inline">Producto</code>; no tiene lógica propia. <code class="inline">Producto</code> muestra un elemento (tachado si está comprado) y llama a las funciones que recibe cuando hace falta.</p>
+
+        <details class="solucion">
+          <summary>Ver solución</summary>
+          <div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code><span class="kw">type</span> <span class="tag">ListaProductosProps</span> = {
   productos: <span class="tag">Producto</span>[];
   onAlternar: (id: <span class="tag">number</span>) =&gt; <span class="tag">void</span>;
   onEliminar: (id: <span class="tag">number</span>) =&gt; <span class="tag">void</span>;
@@ -728,14 +897,14 @@
       &gt;
         {producto.nombre}
       &lt;/<span class="tag">span</span>&gt;
-      &lt;<span class="tag">button</span> <span class="prop">onClick</span>={() =&gt; onEliminar(producto.id)}&gt;
-        Eliminar
-      &lt;/<span class="tag">button</span>&gt;
+      &lt;<span class="tag">button</span> <span class="prop">onClick</span>={() =&gt; onEliminar(producto.id)}&gt;Eliminar&lt;/<span class="tag">button</span>&gt;
     &lt;/<span class="tag">li</span>&gt;
   );
 }</code></pre>
-        </div>
-        <div class="checkpoint">
+</div>
+          <p><code class="inline">key={p.id}</code> va en el <code class="inline">&lt;Producto&gt;</code> que se repite dentro del <code class="inline">.map()</code>, no dentro del componente <code class="inline">Producto</code>. Y los <code class="inline">() =&gt; onAlternar(producto.id)</code> usan la flecha porque necesitan pasar el id: ya lo viste en la sesión 8.</p>
+          <div class="real"><strong>Ejemplo real: la lista de pedidos de una app de reparto.</strong> Un componente recorre la colección y otro dibuja <em>una</em> línea: así se construyen la lista de mensajes de un chat, el feed de una red social o el listado de productos de una tienda. Cada línea no sabe en qué lista está; solo recibe sus datos y las funciones que puede llamar.</div>
+        </details>        <div class="checkpoint">
           <div class="checkpoint-title">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
             Deberías ver esto
@@ -744,13 +913,58 @@
         </div>
       </div>
     </div>
-
     <div class="step">
       <div class="step-chip">4</div>
       <div class="step-body">
         <h3>Separa en archivos</h3>
         <p>Con los cuatro componentes funcionando en un solo archivo, muévelos a <code class="inline">FormularioProducto.tsx</code>, <code class="inline">ListaProductos.tsx</code> y <code class="inline">Producto.tsx</code>, cada uno con su <code class="inline">export</code>, e impórtalos donde haga falta. <code class="inline">App</code> se queda como el archivo que los conecta a todos.</p>
-      </div>
+
+        <details class="solucion">
+          <summary>Ver solución</summary>
+          <div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code><span class="com">// tipos.ts</span>
+<span class="kw">export</span> <span class="kw">type</span> <span class="tag">Producto</span> = { id: <span class="tag">number</span>; nombre: <span class="tag">string</span>; comprado: <span class="tag">boolean</span> };
+
+<span class="com">// Producto.tsx</span>
+<span class="kw">import</span> <span class="kw">type</span> { Producto as ProductoDatos } <span class="kw">from</span> <span class="str">"./tipos"</span>;
+
+<span class="kw">type</span> <span class="tag">ProductoProps</span> = {
+  producto: <span class="tag">ProductoDatos</span>;
+  onAlternar: (id: <span class="tag">number</span>) =&gt; <span class="tag">void</span>;
+  onEliminar: (id: <span class="tag">number</span>) =&gt; <span class="tag">void</span>;
+};
+
+<span class="kw">export</span> <span class="kw">function</span> <span class="tag">Producto</span>({ producto, onAlternar, onEliminar }: <span class="tag">ProductoProps</span>) {
+  /* ...igual que antes... */
+}
+
+<span class="com">// ListaProductos.tsx</span>
+<span class="kw">import</span> <span class="kw">type</span> { Producto as ProductoDatos } <span class="kw">from</span> <span class="str">"./tipos"</span>;
+<span class="kw">import</span> { Producto } <span class="kw">from</span> <span class="str">"./Producto"</span>;
+
+<span class="kw">export</span> <span class="kw">function</span> <span class="tag">ListaProductos</span>(/* ...props... */) {
+  /* ...igual que antes... */
+}
+
+<span class="com">// FormularioProducto.tsx</span>
+<span class="kw">export</span> <span class="kw">function</span> <span class="tag">FormularioProducto</span>({ onAnadir }) {
+  /* ...igual que antes... */
+}
+
+<span class="com">// App.tsx</span>
+<span class="kw">import</span> { useState } <span class="kw">from</span> <span class="str">"react"</span>;
+<span class="kw">import</span> <span class="kw">type</span> { Producto } <span class="kw">from</span> <span class="str">"./tipos"</span>;
+<span class="kw">import</span> { FormularioProducto } <span class="kw">from</span> <span class="str">"./FormularioProducto"</span>;
+<span class="kw">import</span> { ListaProductos } <span class="kw">from</span> <span class="str">"./ListaProductos"</span>;
+
+<span class="kw">export</span> <span class="kw">default</span> <span class="kw">function</span> <span class="tag">App</span>() {
+  /* ...el estado y las funciones de antes... */
+}</code></pre>
+</div>
+          <p>Como el componente y el tipo se llaman igual (<code class="inline">Producto</code>), al importar el tipo lo renombramos con <code class="inline">as ProductoDatos</code> para que no choquen en el mismo archivo. <code class="inline">import type</code> indica que lo que se importa es solo un tipo de TypeScript.</p>
+          <div class="real"><strong>Ejemplo real: cualquier proyecto de React de verdad.</strong> Nadie escribe una aplicación en un solo archivo: cada componente en su archivo, y los tipos compartidos en otro. Así, tres personas pueden trabajar a la vez en componentes distintos sin pisarse, y encontrar un botón es abrir el archivo con su nombre.</div>
+        </details>      </div>
     </div>
 
     <div class="callout">
@@ -760,6 +974,31 @@
       </div>
       <p>Añade un botón &ldquo;Vaciar comprados&rdquo; en <code class="inline">App</code> que elimine de golpe todos los productos con <code class="inline">comprado: true</code>, usando <code class="inline">.filter()</code>.</p>
       <p>Guarda la lista en <code class="inline">localStorage</code> con <code class="inline">useEffect</code> cada vez que cambie <code class="inline">productos</code>, y recupérala al cargar la página, para que sobreviva a un refresco del navegador.</p>
+        <details class="solucion">
+          <summary>Ver solución</summary>
+          <div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code><span class="com">// 1) Vaciar comprados, en App</span>
+<span class="kw">function</span> vaciarComprados() {
+  setProductos(productos.filter((p) =&gt; !p.comprado));
+}
+<span class="com">// y en el JSX:</span>
+&lt;<span class="tag">button</span> <span class="prop">onClick</span>={vaciarComprados}&gt;Vaciar comprados&lt;/<span class="tag">button</span>&gt;
+
+<span class="com">// 2) Guardar en localStorage: sustituye el useState de productos por</span>
+<span class="kw">const</span> [productos, setProductos] = useState&lt;<span class="tag">Producto</span>[]&gt;(() =&gt; {
+  <span class="kw">const</span> guardado = localStorage.getItem(<span class="str">"productos"</span>);
+  <span class="kw">return</span> guardado ? JSON.parse(guardado) : [];
+});
+
+<span class="com">// y añade un efecto que guarde cada vez que cambie la lista</span>
+useEffect(() =&gt; {
+  localStorage.setItem(<span class="str">"productos"</span>, JSON.stringify(productos));
+}, [productos]);</code></pre>
+</div>
+          <p>Dos ideas: <code class="inline">localStorage</code> solo guarda <strong>texto</strong>, por eso se convierte con <code class="inline">JSON.stringify</code> al guardar y <code class="inline">JSON.parse</code> al leer; y <code class="inline">useState(() =&gt; ...)</code> recibe una <strong>función</strong> que se ejecuta una sola vez al crear el estado, ideal para leer el valor guardado sin repetir la lectura en cada render.</p>
+          <div class="real"><strong>Ejemplo real: el carrito que recuerda lo que habías añadido.</strong> Cuando cierras la pestaña de una tienda y al volver el carrito sigue lleno, es porque guarda los datos en el navegador. Vaciar los comprados es la misma receta de <code class="inline">.filter()</code> que borrar uno, pero con otra condición.</div>
+        </details>
     </div>
   </section>
 

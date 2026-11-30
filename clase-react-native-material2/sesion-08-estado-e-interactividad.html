@@ -570,7 +570,7 @@ setTareas([...tareas, nuevaTarea]);</code></pre>
 
   <section class="block prose">
     <h2 class="block-title">Renderizado condicional</h2>
-    <p>JSX no admite un <code class="inline">if</code> suelto dentro del <code class="inline">{'{ }'}</code>, porque un <code class="inline">if</code> no devuelve un valor. Para mostrar algo solo bajo cierta condición se usan expresiones que sí devuelven valor: el operador <code class="inline">&amp;&amp;</code> y el operador ternario <code class="inline">? :</code>.</p>
+    <p>JSX no admite un <code class="inline">if</code> suelto dentro del <code class="inline">{{ }}</code>, porque un <code class="inline">if</code> no devuelve un valor. Para mostrar algo solo bajo cierta condición se usan expresiones que sí devuelven valor: el operador <code class="inline">&amp;&amp;</code> y el operador ternario <code class="inline">? :</code>.</p>
     <div class="code-panel">
       <div class="term-bar"><span></span><span></span><span></span></div>
       <pre><code><span class="kw">function</span> <span class="tag">Mensaje</span>({ cuenta }) {
@@ -592,7 +592,7 @@ setTareas([...tareas, nuevaTarea]);</code></pre>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
         Cuidado con &amp;&amp; y el número 0
       </div>
-      <p><code class="inline">{'{cantidad && <p>Hay elementos</p>}'}</code> es una trampa clásica: si <code class="inline">cantidad</code> vale <code class="inline">0</code>, React no imprime &ldquo;nada&rdquo;, imprime literalmente el número <strong>0</strong> en la pantalla, porque <code class="inline">0</code> es el valor de la expresión. La solución es comparar explícitamente: <code class="inline">cantidad &gt; 0 &amp;&amp; ...</code></p>
+      <p><code class="inline">{{cantidad &amp;&amp; &lt;p&gt;Hay elementos&lt;/p&gt;}}</code> es una trampa clásica: si <code class="inline">cantidad</code> vale <code class="inline">0</code>, React no imprime &ldquo;nada&rdquo;, imprime literalmente el número <strong>0</strong> en la pantalla, porque <code class="inline">0</code> es el valor de la expresión. La solución es comparar explícitamente: <code class="inline">cantidad &gt; 0 &amp;&amp; ...</code></p>
     </div>
   </section>
 
@@ -932,7 +932,7 @@ setTareas([...tareas, nuevaTarea]);</code></pre>
       <div class="step-chip">3</div>
       <div class="step-body">
         <h3>Añadir una tarea</h3>
-        <p>Un input controlado por el estado <code class="inline">texto</code>, y un botón que añade un objeto <code class="inline">{'{ id, texto, hecha: false }'}</code> nuevo al array y vacía el input.</p>
+        <p>Un input controlado por el estado <code class="inline">texto</code>, y un botón que añade un objeto <code class="inline">{{ id, texto, hecha: false }}</code> nuevo al array y vacía el input.</p>
         <details class="solucion">
           <summary>Ver solución</summary>
           <div class="code-panel">
