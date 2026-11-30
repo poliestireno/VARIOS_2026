@@ -494,6 +494,12 @@
   table.estado th, table.estado td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
   table.estado th { background: var(--line-soft); font-family: "Lexend", sans-serif; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); }
   table.estado td.mono { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12.5px; white-space: nowrap; }
+
+  details.solucion { margin: 14px 0 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 0 16px; }
+  details.solucion summary { cursor: pointer; font-family: "Lexend", sans-serif; font-weight: 600; font-size: 14px; color: var(--accent); padding: 12px 0; }
+  details.solucion[open] summary { border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+  details.solucion .code-panel { margin: 0 0 14px; }
+  details.solucion .real { font-size: 14.5px; padding-bottom: 14px; }
 </style>
 
 <div class="page">
@@ -878,6 +884,24 @@ setTareas([...tareas, nuevaTarea]);</code></pre>
       <div class="step-body">
         <h3>Repaso rápido: un contador</h3>
         <p>Crea un componente <code class="inline">Contador</code> con <code class="inline">useState(0)</code> y dos botones, uno que sume y otro que reste. Sirve de calentamiento antes de la parte larga.</p>
+        <details class="solucion">
+          <summary>Ver solución</summary>
+          <div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code><span class="kw">function</span> <span class="tag">Contador</span>() {
+  <span class="kw">const</span> [cuenta, setCuenta] = useState(<span class="hl">0</span>);
+
+  <span class="kw">return</span> (
+    &lt;<span class="tag">div</span>&gt;
+      &lt;<span class="tag">p</span>&gt;Valor: {cuenta}&lt;/<span class="tag">p</span>&gt;
+      &lt;<span class="tag">button</span> <span class="prop">onClick</span>={() =&gt; setCuenta(cuenta - <span class="hl">1</span>)}&gt;Restar <span class="hl">1</span>&lt;/<span class="tag">button</span>&gt;
+      &lt;<span class="tag">button</span> <span class="prop">onClick</span>={() =&gt; setCuenta(cuenta + <span class="hl">1</span>)}&gt;Sumar <span class="hl">1</span>&lt;/<span class="tag">button</span>&gt;
+    &lt;/<span class="tag">div</span>&gt;
+  );
+}</code></pre>
+</div>
+          <div class="real"><strong>Ejemplo real: un contador de «Me gusta» o de unidades en un carrito.</strong> El mismo patrón (un número en estado y dos botones que lo cambian con <code class="inline">set</code>) se usa para los «Me gusta» de una publicación, para elegir cuántas unidades de un producto compras o para el selector de cantidad de una entrada de cine.</div>
+        </details>
       </div>
     </div>
 
@@ -886,6 +910,21 @@ setTareas([...tareas, nuevaTarea]);</code></pre>
       <div class="step-body">
         <h3>Estado de la lista y el input</h3>
         <p>Crea un componente <code class="inline">ListaTareas</code> con dos estados: el array de tareas (vacío al empezar) y el texto del input (una cadena vacía).</p>
+        <details class="solucion">
+          <summary>Ver solución</summary>
+          <div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code><span class="kw">type</span> <span class="tag">Tarea</span> = { id: <span class="tag">number</span>; texto: <span class="tag">string</span>; hecha: <span class="tag">boolean</span> };
+
+<span class="kw">function</span> <span class="tag">ListaTareas</span>() {
+  <span class="kw">const</span> [tareas, setTareas] = useState&lt;<span class="tag">Tarea</span>[]&gt;([]);
+  <span class="kw">const</span> [texto, setTexto] = useState(<span class="str">""</span>);
+
+  <span class="kw">return</span> &lt;<span class="tag">div</span>&gt;{/* aquí irá el input, el botón y la lista */}&lt;/<span class="tag">div</span>&gt;;
+}</code></pre>
+</div>
+          <div class="real"><strong>Ejemplo real: el estado de una app de notas o de compras.</strong> Antes de dibujar nada, cualquier app con una lista (notas, compra, tareas pendientes, mensajes) decide qué datos recuerda: aquí, la lista en sí (<code class="inline">tareas</code>) y lo que el usuario está escribiendo ahora mismo (<code class="inline">texto</code>).</div>
+        </details>
       </div>
     </div>
 
@@ -894,6 +933,41 @@ setTareas([...tareas, nuevaTarea]);</code></pre>
       <div class="step-body">
         <h3>Añadir una tarea</h3>
         <p>Un input controlado por el estado <code class="inline">texto</code>, y un botón que añade un objeto <code class="inline">{'{ id, texto, hecha: false }'}</code> nuevo al array y vacía el input.</p>
+        <details class="solucion">
+          <summary>Ver solución</summary>
+          <div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code><span class="kw">function</span> <span class="tag">ListaTareas</span>() {
+  <span class="kw">const</span> [tareas, setTareas] = useState&lt;<span class="tag">Tarea</span>[]&gt;([]);
+  <span class="kw">const</span> [texto, setTexto] = useState(<span class="str">""</span>);
+
+  <span class="kw">function</span> anadirTarea() {
+    <span class="kw">if</span> (texto.trim() === <span class="str">""</span>) <span class="kw">return</span>;
+    <span class="kw">const</span> nueva: <span class="tag">Tarea</span> = { id: <span class="tag">Date</span>.now(), texto, hecha: <span class="hl">false</span> };
+    setTareas([...tareas, nueva]);
+    setTexto(<span class="str">""</span>);
+  }
+
+  <span class="kw">return</span> (
+    &lt;<span class="tag">div</span>&gt;
+      &lt;<span class="tag">input</span>
+        <span class="prop">value</span>={texto}
+        <span class="prop">onChange</span>={(e) =&gt; setTexto(e.target.value)}
+        <span class="prop">placeholder</span>=<span class="str">"Nueva tarea"</span>
+      /&gt;
+      &lt;<span class="tag">button</span> <span class="prop">onClick</span>={anadirTarea}&gt;Añadir&lt;/<span class="tag">button</span>&gt;
+
+      &lt;<span class="tag">ul</span>&gt;
+        {tareas.map((t) =&gt; (
+          &lt;<span class="tag">li</span> <span class="prop">key</span>={t.id}&gt;{t.texto}&lt;/<span class="tag">li</span>&gt;
+        ))}
+      &lt;/<span class="tag">ul</span>&gt;
+    &lt;/<span class="tag">div</span>&gt;
+  );
+}</code></pre>
+</div>
+          <div class="real"><strong>Ejemplo real: el cuadro de «añadir» de una lista de la compra.</strong> Es el campo de texto con botón «Añadir» de cualquier lista: la de la compra, los comentarios de una entrada o los participantes de un sorteo. Se escribe, se pulsa, se añade y el campo queda listo para el siguiente.</div>
+        </details>
       </div>
     </div>
 
@@ -909,6 +983,37 @@ setTareas([...tareas, nuevaTarea]);</code></pre>
           </div>
           <p>Puedes escribir una tarea, pulsar &ldquo;Añadir&rdquo; y verla aparecer en la lista; puedes tachar tareas y quitarlas, y el input siempre queda vacío después de añadir.</p>
         </div>
+        <details class="solucion">
+          <summary>Ver solución</summary>
+          <div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code><span class="kw">function</span> alternarTarea(id: <span class="tag">number</span>) {
+  setTareas(
+    tareas.map((t) =&gt; (t.id === id ? { ...t, hecha: !t.hecha } : t))
+  );
+}
+
+<span class="kw">function</span> eliminarTarea(id: <span class="tag">number</span>) {
+  setTareas(tareas.filter((t) =&gt; t.id !== id));
+}
+
+<span class="com">// y la lista dentro del return pasa a ser:</span>
+&lt;<span class="tag">ul</span>&gt;
+  {tareas.map((t) =&gt; (
+    &lt;<span class="tag">li</span> <span class="prop">key</span>={t.id}&gt;
+      &lt;<span class="tag">span</span>
+        <span class="prop">onClick</span>={() =&gt; alternarTarea(t.id)}
+        <span class="prop">style</span>={{ textDecoration: t.hecha ? <span class="str">"line-through"</span> : <span class="str">"none"</span> }}
+      &gt;
+        {t.texto}
+      &lt;/<span class="tag">span</span>&gt;
+      &lt;<span class="tag">button</span> <span class="prop">onClick</span>={() =&gt; eliminarTarea(t.id)}&gt;Eliminar&lt;/<span class="tag">button</span>&gt;
+    &lt;/<span class="tag">li</span>&gt;
+  ))}
+&lt;/<span class="tag">ul</span>&gt;</code></pre>
+</div>
+          <div class="real"><strong>Ejemplo real: las tareas de Google Tasks o Todoist.</strong> Marcar una tarea como hecha (se tacha) y eliminarla con un botón es exactamente lo que hacen las apps de tareas. Las dos operaciones son las recetas del apartado anterior: <code class="inline">.map()</code> para modificar uno y <code class="inline">.filter()</code> para quitar uno.</div>
+        </details>
       </div>
     </div>
 
@@ -919,6 +1024,26 @@ setTareas([...tareas, nuevaTarea]);</code></pre>
       </div>
       <p>Muestra un mensaje &ldquo;No hay tareas todavía&rdquo; con renderizado condicional cuando el array esté vacío.</p>
       <p>Añade un contador de &ldquo;X tareas pendientes&rdquo; calculado con <code class="inline">tareas.filter(t =&gt; !t.hecha).length</code>, sin guardarlo en un estado aparte.</p>
+        <details class="solucion">
+          <summary>Ver solución</summary>
+          <div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code><span class="com">// dentro de ListaTareas, antes del return</span>
+<span class="kw">const</span> pendientes = tareas.filter((t) =&gt; !t.hecha).length;
+
+<span class="com">// y en el return, antes de la lista:</span>
+&lt;<span class="tag">p</span>&gt;{pendientes} tareas pendientes&lt;/<span class="tag">p</span>&gt;
+
+{tareas.length === <span class="hl">0</span> &amp;&amp; &lt;<span class="tag">p</span>&gt;No hay tareas todavía&lt;/<span class="tag">p</span>&gt;}
+
+&lt;<span class="tag">ul</span>&gt;
+  {tareas.map((t) =&gt; (
+    /* ...igual que antes... */
+  ))}
+&lt;/<span class="tag">ul</span>&gt;</code></pre>
+</div>
+          <div class="real"><strong>Ejemplo real: el «Tienes 3 mensajes sin leer» de una bandeja de entrada.</strong> El número de pendientes <strong>no se guarda en un estado</strong> porque se puede calcular siempre a partir de <code class="inline">tareas</code>: guardarlo aparte obligaría a mantener dos datos sincronizados y es fuente de errores. Lo mismo ocurre con el contador de no leídos de un correo o con el total de un carrito.</div>
+        </details>
     </div>
   </section>
 
