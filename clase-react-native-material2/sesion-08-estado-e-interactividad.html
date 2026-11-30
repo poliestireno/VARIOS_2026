@@ -484,6 +484,16 @@
   @media (prefers-reduced-motion: no-preference) {
     .step { transition: none; }
   }
+
+  .sub-title { font-family: "Lexend", ui-sans-serif, system-ui, sans-serif; font-weight: 600; font-size: 1.12rem; margin: 34px 0 8px; display: flex; align-items: baseline; gap: 10px; }
+  .sub-num { flex: none; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12.5px; color: var(--accent-ink); background: var(--accent); border-radius: 6px; padding: 2px 8px; }
+  ul.lista-exp, ol.lista-exp { margin: 0 0 14px; padding-left: 22px; }
+  ul.lista-exp li, ol.lista-exp li { margin-bottom: 7px; }
+  .tabla-wrap { overflow-x: auto; margin: 14px 0; }
+  table.estado { border-collapse: collapse; width: 100%; font-size: 13.5px; background: var(--surface); }
+  table.estado th, table.estado td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+  table.estado th { background: var(--line-soft); font-family: "Lexend", sans-serif; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); }
+  table.estado td.mono { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12.5px; white-space: nowrap; }
 </style>
 
 <div class="page">
@@ -509,6 +519,7 @@
       <li>Qué es <code class="inline">useState</code> y por qué el estado nunca se modifica directamente, siempre a través de su función <code class="inline">set</code>.</li>
       <li>Cómo reaccionar a eventos del usuario, sobre todo <code class="inline">onClick</code>.</li>
       <li>Cómo mostrar u ocultar cosas según una condición, con <code class="inline">&amp;&amp;</code> y con el operador ternario.</li>
+      <li>Cómo construir una lista que crece, se modifica y se borra, con un input controlado y sin mutar nunca el estado.</li>
     </ul>
   </section>
 
@@ -580,8 +591,100 @@ setTareas([...tareas, nuevaTarea]);</code></pre>
   </section>
 
   <section class="block prose">
+    <h2 class="block-title">Antes de las tareas: una lista de nombres</h2>
+    <p>Una lista que <strong>crece</strong> cuando el usuario escribe algo y pulsa un botón es el patrón más habitual de cualquier app: la lista de la compra, los comentarios de un chat, los mensajes de una agenda. Vamos a construirlo en dos escalones: primero lo más simple posible &mdash; <strong>solo añadir</strong> &mdash; y después, en la siguiente sección, la lista de tareas completa (añadir, marcar y borrar).</p>
+    <p>Esta es la lista de nombres. Léela entera una vez, sin intentar entenderla toda; luego la desmontamos pieza a pieza.</p>
+    <div class="code-panel">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="kw">function</span> <span class="tag">ListaNombres</span>() {
+  <span class="kw">const</span> [nombres, setNombres] = useState&lt;<span class="tag">string</span>[]&gt;([]);
+  <span class="kw">const</span> [texto, setTexto] = useState(<span class="str">""</span>);
+
+  <span class="kw">function</span> anadir() {
+    setNombres([...nombres, texto]);
+    setTexto(<span class="str">""</span>);
+  }
+
+  <span class="kw">return</span> (
+    &lt;<span class="tag">div</span>&gt;
+      &lt;<span class="tag">input</span> <span class="prop">value</span>={texto} <span class="prop">onChange</span>={(e) =&gt; setTexto(e.target.value)} /&gt;
+      &lt;<span class="tag">button</span> <span class="prop">onClick</span>={anadir}&gt;Añadir&lt;/<span class="tag">button</span>&gt;
+
+      &lt;<span class="tag">ul</span>&gt;
+        {nombres.map((nombre, i) =&gt; (
+          &lt;<span class="tag">li</span> <span class="prop">key</span>={i}&gt;{nombre}&lt;/<span class="tag">li</span>&gt;
+        ))}
+      &lt;/<span class="tag">ul</span>&gt;
+    &lt;/<span class="tag">div</span>&gt;
+  );
+}</code></pre>
+    </div>
+    <h3 class="sub-title"><span class="sub-num">1</span>Qué se guarda y por qué hay dos estados</h3>
+    <p>Este componente recuerda <strong>dos cosas distintas</strong>, y por eso tiene dos <code class="inline">useState</code>:</p>
+    <div class="tabla-wrap"><table class="estado"><thead><tr><th>Estado</th><th>Qué guarda</th><th>Valor inicial</th><th>Quién lo cambia</th></tr></thead><tbody><tr><td><code class="inline">nombres</code></td><td>La lista de nombres que ya se han añadido (un array de textos)</td><td><code class="inline">[]</code> (vacía)</td><td><code class="inline">anadir()</code></td></tr><tr><td><code class="inline">texto</code></td><td>Lo que hay escrito <em>ahora mismo</em> en el cuadro de texto (el «borrador»)</td><td><code class="inline">""</code> (nada escrito)</td><td>El input, en cada pulsación de tecla, y <code class="inline">anadir()</code> al vaciarlo</td></tr></tbody></table></div>
+    <p>La lista y el borrador son datos distintos: el borrador cambia con cada letra que tecleas, y la lista solo cambia cuando pulsas el botón. Mezclarlos en un solo estado sería un lío. Regla práctica: <strong>cada dato que pueda cambiar de forma independiente tiene su propio estado</strong>.</p>
+    <p>Y fíjate en el tipo: <code class="inline">useState&lt;string[]&gt;([])</code> le dice a TypeScript «esto será un array de textos, y ahora mismo está vacío». Hace falta escribirlo porque, a partir de un <code class="inline">[]</code> vacío, TypeScript no tiene forma de adivinar qué irá dentro.</p>
+    <h3 class="sub-title"><span class="sub-num">2</span>El input controlado: React manda, el input obedece</h3>
+    <p>En HTML normal, un <code class="inline">&lt;input&gt;</code> guarda su propio texto. En React hacemos lo contrario: <strong>el texto vive en el estado</strong> y el input solo lo muestra. A esto se le llama <strong>input controlado</strong>, y se consigue con dos props que trabajan en pareja:</p>
+    <ul class="lista-exp">
+      <li><code class="inline">value={texto}</code> &mdash; «muestra exactamente lo que diga el estado <code class="inline">texto</code>».</li>
+      <li><code class="inline">onChange={(e) =&gt; setTexto(e.target.value)}</code> &mdash; «cada vez que el usuario cambie algo, avísame y yo actualizo el estado».</li>
+    </ul>
+    <p>El evento <code class="inline">e</code> es un objeto que React te da con información de lo que ha pasado. <code class="inline">e.target</code> es el elemento que lo ha provocado (el input), y <code class="inline">e.target.value</code> es el texto que contiene en ese instante. El ciclo que se repite con <strong>cada tecla</strong> es:</p>
+    <ol class="lista-exp">
+      <li>Pulsas la tecla <kbd>A</kbd>.</li>
+      <li>El input dispara <code class="inline">onChange</code> y se ejecuta <code class="inline">setTexto("A")</code>.</li>
+      <li>Como el estado ha cambiado, React vuelve a ejecutar <code class="inline">ListaNombres()</code> y el input se redibuja con <code class="inline">value="A"</code>.</li>
+      <li>Pulsas la siguiente tecla y todo se repite.</li>
+    </ol>
+    <div class="callout">
+      <div class="callout-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+        Si no pones onChange, el input se «congela»
+      </div>
+      <p>Con <code class="inline">value={texto}</code> pero sin <code class="inline">onChange</code>, el input siempre muestra el valor del estado, que nunca cambia: puedes teclear, pero no aparece nada. Es el fallo más típico de la primera vez. React incluso avisa por la consola.</p>
+    </div>
+    <h3 class="sub-title"><span class="sub-num">3</span>Añadir sin mutar: [...nombres, texto]</h3>
+    <p>Los tres puntos <code class="inline">...</code> se llaman <strong>spread</strong> («desparramar»). <code class="inline">[...nombres, texto]</code> significa: «crea un array <strong>nuevo</strong> que contenga, uno a uno, todos los elementos de <code class="inline">nombres</code>, y al final <code class="inline">texto</code>». El array original no se toca:</p>
+    <div class="tabla-wrap"><table class="estado"><thead><tr><th></th><th>Valor</th></tr></thead><tbody><tr><td>Antes: <code class="inline">nombres</code></td><td><code class="inline">["Ana", "Luis"]</code></td></tr><tr><td>Se escribe en el input</td><td><code class="inline">texto = "Marta"</code></td></tr><tr><td>Se calcula <code class="inline">[...nombres, texto]</code></td><td><code class="inline">["Ana", "Luis", "Marta"]</code> (array nuevo)</td></tr><tr><td>Después de <code class="inline">setNombres(...)</code></td><td><code class="inline">nombres = ["Ana", "Luis", "Marta"]</code>; el array antiguo queda sin usar</td></tr></tbody></table></div>
+    <p>Después, <code class="inline">setTexto("")</code> vacía el borrador, y como el input está controlado, <strong>se vacía solo en pantalla</strong>. No hay que hacer nada más: el estado manda.</p>
+    <h3 class="sub-title"><span class="sub-num">4</span>Pintar la lista: .map()</h3>
+    <p>Es exactamente lo que viste en la sesión 7: un array de datos se transforma en un array de elementos con <code class="inline">.map()</code>. Aquí cada nombre se convierte en un <code class="inline">&lt;li&gt;</code>. El segundo parámetro, <code class="inline">i</code>, es la <strong>posición</strong> del elemento en el array (0, 1, 2&hellip;), y lo usamos como <code class="inline">key</code>.</p>
+    <div class="callout">
+      <div class="callout-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+        &iquest;key={i}? No te dije que no usaras la posición?
+      </div>
+      <p>En general, es mejor un id propio de cada elemento. Pero la posición es aceptable cuando la lista <strong>solo crece por el final y nunca se reordena ni se borra</strong>, como aquí: ningún elemento cambia de sitio. En cuanto se puedan borrar elementos de en medio (la lista de tareas de después) la posición deja de servir, y entonces cada elemento necesitará su id.</p>
+    </div>
+    <h3 class="sub-title"><span class="sub-num">5</span>Qué pasa paso a paso</h3>
+    <p>Seguimos el estado de las dos «memorias» durante una sesión de uso real:</p>
+    <div class="tabla-wrap"><table class="estado"><thead><tr><th>Qué haces</th><th><code class="inline">nombres</code></th><th><code class="inline">texto</code></th><th>Qué ves en pantalla</th></tr></thead><tbody><tr><td>Abres la página</td><td><code class="inline">[]</code></td><td><code class="inline">""</code></td><td>Input vacío y lista vacía</td></tr><tr><td>Escribes «A»</td><td><code class="inline">[]</code></td><td><code class="inline">"A"</code></td><td>El input muestra A</td></tr><tr><td>Terminas de escribir «Ana»</td><td><code class="inline">[]</code></td><td><code class="inline">"Ana"</code></td><td>El input muestra Ana; la lista sigue vacía</td></tr><tr><td>Pulsas «Añadir»</td><td><code class="inline">["Ana"]</code></td><td><code class="inline">""</code></td><td>Aparece Ana en la lista; el input se vacía</td></tr><tr><td>Escribes «Luis» y «Añadir»</td><td><code class="inline">["Ana", "Luis"]</code></td><td><code class="inline">""</code></td><td>La lista tiene Ana y Luis</td></tr></tbody></table></div>
+    <div class="callout">
+      <div class="callout-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+        Una pega que arreglaremos enseguida
+      </div>
+      <p>Si pulsas «Añadir» con el input vacío, se añade un nombre vacío. La versión completa de la siguiente sección lo evita con una línea (<code class="inline">if (texto.trim() === "") return;</code>) que verás explicada.</p>
+    </div>
+    <div class="checkpoint">
+      <div class="checkpoint-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        Pruébalo antes de seguir
+      </div>
+      <p>Copia <code class="inline">ListaNombres</code> en tu proyecto y comprueba que puedes añadir varios nombres. Después, <strong>quita</strong> el <code class="inline">onChange</code> y mira qué pasa con el input. Cuando lo hayas visto, vuelve a ponerlo. Si esto te sale solo, la lista de tareas será una variación.</p>
+    </div>
+  </section>
+
+  <section class="block prose">
     <h2 class="block-title">Juntándolo todo: una lista de tareas</h2>
-    <p>Un contador es útil para entender <code class="inline">useState</code>, pero una lista de tareas obliga a combinar todo lo de hoy: estado que es un array, un input controlado por ese estado, y tres acciones distintas sobre la lista.</p>
+    <p>La lista de nombres solo sabía <em>añadir</em>. Una lista de tareas obliga a combinar todo lo de hoy: estado que es un array, un input controlado y <strong>tres acciones distintas</strong> sobre la lista (añadir, marcar como hecha y eliminar). Lo que cambia respecto al ejemplo anterior:</p>
+    <ul class="lista-exp">
+      <li>Cada elemento ya no es un texto suelto, sino un <strong>objeto</strong> con tres datos: <code class="inline">{ id, texto, hecha }</code>.</li>
+      <li>Como las tareas se pueden borrar de en medio, la <code class="inline">key</code> deja de ser la posición y pasa a ser el <strong>id</strong>.</li>
+      <li>Hay dos funciones nuevas: <code class="inline">alternarTarea</code> (con <code class="inline">.map()</code>) y <code class="inline">eliminarTarea</code> (con <code class="inline">.filter()</code>).</li>
+    </ul>
+    <p>Aquí está completa. Después la desmontamos función a función, con datos de ejemplo en cada una.</p>
     <div class="code-panel">
       <div class="term-bar"><span></span><span></span><span></span></div>
       <pre><code><span class="kw">type</span> <span class="tag">Tarea</span> = { id: <span class="tag">number</span>; texto: <span class="tag">string</span>; hecha: <span class="tag">boolean</span> };
@@ -590,20 +693,20 @@ setTareas([...tareas, nuevaTarea]);</code></pre>
   <span class="kw">const</span> [tareas, setTareas] = useState&lt;<span class="tag">Tarea</span>[]&gt;([]);
   <span class="kw">const</span> [texto, setTexto] = useState(<span class="str">""</span>);
 
-  <span class="kw">function</span> <span class="tag">anadirTarea</span>() {
+  <span class="kw">function</span> anadirTarea() {
     <span class="kw">if</span> (texto.trim() === <span class="str">""</span>) <span class="kw">return</span>;
-    <span class="kw">const</span> nueva: <span class="tag">Tarea</span> = { id: Date.now(), texto, hecha: <span class="hl">false</span> };
+    <span class="kw">const</span> nueva: <span class="tag">Tarea</span> = { id: <span class="tag">Date</span>.now(), texto, hecha: <span class="hl">false</span> };
     setTareas([...tareas, nueva]);
     setTexto(<span class="str">""</span>);
   }
 
-  <span class="kw">function</span> <span class="tag">alternarTarea</span>(id: <span class="tag">number</span>) {
+  <span class="kw">function</span> alternarTarea(id: <span class="tag">number</span>) {
     setTareas(
       tareas.map((t) =&gt; (t.id === id ? { ...t, hecha: !t.hecha } : t))
     );
   }
 
-  <span class="kw">function</span> <span class="tag">eliminarTarea</span>(id: <span class="tag">number</span>) {
+  <span class="kw">function</span> eliminarTarea(id: <span class="tag">number</span>) {
     setTareas(tareas.filter((t) =&gt; t.id !== id));
   }
 
@@ -637,7 +740,127 @@ setTareas([...tareas, nuevaTarea]);</code></pre>
   );
 }</code></pre>
     </div>
-    <p>Fíjate en el patrón que se repite en las tres funciones: ninguna toca <code class="inline">tareas</code> directamente, todas construyen una versión nueva (con <code class="inline">[...tareas, nueva]</code>, <code class="inline">.map()</code> o <code class="inline">.filter()</code>) y se la pasan a <code class="inline">setTareas</code>. Es el mismo principio de &ldquo;nunca mutar&rdquo; de antes, aplicado tres veces.</p>
+    <h3 class="sub-title"><span class="sub-num">1</span>El tipo Tarea y los dos estados</h3>
+    <div class="code-panel">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="kw">type</span> <span class="tag">Tarea</span> = { id: <span class="tag">number</span>; texto: <span class="tag">string</span>; hecha: <span class="tag">boolean</span> };
+
+<span class="kw">const</span> [tareas, setTareas] = useState&lt;<span class="tag">Tarea</span>[]&gt;([]);
+<span class="kw">const</span> [texto, setTexto] = useState(<span class="str">""</span>);</code></pre>
+    </div>
+    <p><code class="inline">type Tarea</code> describe la «forma» de una tarea: un número que la identifica (<code class="inline">id</code>), su texto, y si está hecha o no. Una tarea real sería, por ejemplo, <code class="inline">{ id: 1732112400000, texto: "Comprar pan", hecha: false }</code>.</p>
+    <p><code class="inline">useState&lt;Tarea[]&gt;([])</code> se lee: «un array de <code class="inline">Tarea</code>, que empieza vacío». Los dos estados cumplen el mismo papel que en la lista de nombres: <code class="inline">tareas</code> es la lista y <code class="inline">texto</code> es el borrador del input.</p>
+    <h3 class="sub-title"><span class="sub-num">2</span>anadirTarea: validar, construir y añadir</h3>
+    <div class="code-panel">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="kw">function</span> anadirTarea() {
+  <span class="kw">if</span> (texto.trim() === <span class="str">""</span>) <span class="kw">return</span>;
+  <span class="kw">const</span> nueva: <span class="tag">Tarea</span> = { id: <span class="tag">Date</span>.now(), texto, hecha: <span class="hl">false</span> };
+  setTareas([...tareas, nueva]);
+  setTexto(<span class="str">""</span>);
+}</code></pre>
+    </div>
+    <ol class="lista-exp">
+      <li><code class="inline">texto.trim()</code> devuelve el texto <strong>sin espacios al principio ni al final</strong>. Si el usuario no escribió nada, o solo espacios, queda <code class="inline">""</code>, y el <code class="inline">return</code> hace que la función termine ahí sin añadir nada.</li>
+      <li><code class="inline">Date.now()</code> devuelve los milisegundos transcurridos desde 1970, así que es un número distinto cada vez que lo llamas. Lo usamos como <strong>id único</strong>: dos tareas que escribas con unos segundos de diferencia nunca tendrán el mismo.</li>
+      <li><code class="inline">{ id: Date.now(), texto, hecha: false }</code>: el <code class="inline">texto</code> suelto es una abreviatura de <code class="inline">texto: texto</code> (una propiedad llamada igual que la variable). Toda tarea nueva empieza sin hacer: <code class="inline">hecha: false</code>.</li>
+      <li><code class="inline">setTareas([...tareas, nueva])</code>: el mismo truco del spread de la lista de nombres. Array nuevo = las tareas de antes + la nueva.</li>
+      <li><code class="inline">setTexto("")</code>: vacía el borrador (y el input, por ser controlado).</li>
+    </ol>
+    <h3 class="sub-title"><span class="sub-num">3</span>alternarTarea: modificar una sola con .map()</h3>
+    <div class="code-panel">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="kw">function</span> alternarTarea(id: <span class="tag">number</span>) {
+  setTareas(
+    tareas.map((t) =&gt; (t.id === id ? { ...t, hecha: !t.hecha } : t))
+  );
+}</code></pre>
+    </div>
+    <p>Esta es la línea que más cuesta la primera vez. La idea: queremos <strong>cambiar una tarea</strong> (la que tenga ese <code class="inline">id</code>) y dejar todas las demás como están. Pero no podemos tocar la tarea por dentro, así que hacemos un array nuevo recorriendo el antiguo con <code class="inline">.map()</code>, y para cada tarea <code class="inline">t</code> decidimos:</p>
+    <ul class="lista-exp">
+      <li><strong>Si es la que buscamos</strong> (<code class="inline">t.id === id</code>): devolvemos una <strong>copia</strong> de la tarea con <code class="inline">hecha</code> invertida: <code class="inline">{ ...t, hecha: !t.hecha }</code>.</li>
+      <li><strong>Si no lo es</strong>: devolvemos <code class="inline">t</code> sin cambios.</li>
+    </ul>
+    <p>El <code class="inline">cond ? a : b</code> es un if/else compacto. Escrito con if normal sería lo mismo que esto, que es más largo pero idéntico:</p>
+    <div class="code-panel">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code>tareas.map((t) =&gt; {
+  <span class="kw">if</span> (t.id === id) {
+    <span class="kw">return</span> { ...t, hecha: !t.hecha };   <span class="com">// la que buscamos: copia con hecha invertida</span>
+  } <span class="kw">else</span> {
+    <span class="kw">return</span> t;                           <span class="com">// el resto: igual que estaban</span>
+  }
+})</code></pre>
+    </div>
+    <p>Y <code class="inline">{ ...t, hecha: !t.hecha }</code>: el spread copia <strong>todas las propiedades</strong> de <code class="inline">t</code> (id, texto, hecha) y después <code class="inline">hecha: !t.hecha</code> <strong>sobrescribe</strong> solo esa. El <code class="inline">!</code> invierte un booleano: <code class="inline">!false</code> es <code class="inline">true</code>. Con datos, al llamar a <code class="inline">alternarTarea(2)</code>:</p>
+    <div class="tabla-wrap"><table class="estado"><thead><tr><th></th><th>tareas</th></tr></thead><tbody><tr><td>Antes</td><td><code class="inline">[ {id:1, "Pan", hecha:false}, {id:2, "Leche", hecha:false} ]</code></td></tr><tr><td>Para la tarea 1 (no coincide)</td><td>se devuelve la <strong>misma</strong> tarea: <code class="inline">{id:1, "Pan", hecha:false}</code></td></tr><tr><td>Para la tarea 2 (coincide)</td><td>se devuelve una <strong>copia</strong>: <code class="inline">{id:2, "Leche", hecha:true}</code></td></tr><tr><td>Después</td><td><code class="inline">[ {id:1, "Pan", hecha:false}, {id:2, "Leche", hecha:true} ]</code></td></tr></tbody></table></div>
+    <div class="callout">
+      <div class="callout-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+        &iquest;Por qué no escribir simplemente t.hecha = !t.hecha?
+      </div>
+      <p>Porque eso <strong>muta</strong> el objeto que ya estaba en el array. Aunque pases el array a <code class="inline">setTareas</code>, sigue siendo el mismo array con los mismos objetos: React no detecta ningún cambio y no repinta. Con la copia <code class="inline">{ ...t, hecha: ... }</code> el elemento es un objeto nuevo y React sí lo nota.</p>
+    </div>
+    <h3 class="sub-title"><span class="sub-num">4</span>eliminarTarea: quitar una con .filter()</h3>
+    <div class="code-panel">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="kw">function</span> eliminarTarea(id: <span class="tag">number</span>) {
+  setTareas(tareas.filter((t) =&gt; t.id !== id));
+}</code></pre>
+    </div>
+    <p><code class="inline">.filter()</code> recorre el array y se queda <strong>solo con los elementos para los que la condición es verdadera</strong>. La condición es <code class="inline">t.id !== id</code>: «quédate con las tareas cuyo id <strong>no</strong> sea el que quiero eliminar». Por eso la tarea con ese id desaparece del array nuevo:</p>
+    <div class="tabla-wrap"><table class="estado"><thead><tr><th></th><th>tareas</th></tr></thead><tbody><tr><td>Antes</td><td><code class="inline">[ {id:1,"Pan"}, {id:2,"Leche"}, {id:3,"Huevos"} ]</code></td></tr><tr><td>Se llama <code class="inline">eliminarTarea(2)</code></td><td>se conservan las que cumplen <code class="inline">t.id !== 2</code>: la 1 y la 3</td></tr><tr><td>Después</td><td><code class="inline">[ {id:1,"Pan"}, {id:3,"Huevos"} ]</code></td></tr></tbody></table></div>
+    <p><strong>Las tres recetas que sirven para casi cualquier lista</strong> (con spread, <code class="inline">.map()</code> y <code class="inline">.filter()</code>, siempre construyendo un array nuevo):</p>
+    <div class="tabla-wrap"><table class="estado"><thead><tr><th>Quiero&hellip;</th><th>Receta (sin mutar)</th><th>En esta lista</th></tr></thead><tbody><tr><td><strong>Añadir</strong> un elemento</td><td><code class="inline">[...lista, nuevo]</code></td><td><code class="inline">setTareas([...tareas, nueva])</code></td></tr><tr><td><strong>Modificar</strong> uno</td><td><code class="inline">lista.map(x =&gt; x.id === id ? { ...x, cambio } : x)</code></td><td>alternarTarea</td></tr><tr><td><strong>Quitar</strong> uno</td><td><code class="inline">lista.filter(x =&gt; x.id !== id)</code></td><td>eliminarTarea</td></tr></tbody></table></div>
+    <h3 class="sub-title"><span class="sub-num">5</span>El JSX: conectar los botones y pintar cada tarea</h3>
+    <div class="code-panel">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code>&lt;<span class="tag">button</span> <span class="prop">onClick</span>={anadirTarea}&gt;Añadir&lt;/<span class="tag">button</span>&gt;
+...
+&lt;<span class="tag">span</span> <span class="prop">onClick</span>={() =&gt; alternarTarea(t.id)} ...&gt;
+&lt;<span class="tag">button</span> <span class="prop">onClick</span>={() =&gt; eliminarTarea(t.id)}&gt;</code></pre>
+    </div>
+    <div class="callout">
+      <div class="callout-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+        &iquest;Por qué unas veces onClick={anadirTarea} y otras onClick={() => alternarTarea(t.id)}?
+      </div>
+      <p><code class="inline">onClick</code> espera que le pases <strong>una función</strong>, que React ejecutará cuando alguien haga clic. <code class="inline">anadirTarea</code> no necesita datos, así que se pasa tal cual, <strong>sin paréntesis</strong>: <code class="inline">onClick={anadirTarea}</code>.</p>
+      <p><code class="inline">alternarTarea</code> necesita saber <em>qué</em> tarea (<code class="inline">t.id</code>). Si escribieras <code class="inline">onClick={alternarTarea(t.id)}</code>, con paréntesis, la función se <strong>ejecutaría ya, durante el render</strong>, y no al hacer clic. Por eso se envuelve en una función flecha: <code class="inline">() =&gt; alternarTarea(t.id)</code> significa «cuando hagan clic, <em>entonces</em> llama a alternarTarea con este id».</p>
+    </div>
+    <p>Otros dos detalles del JSX:</p>
+    <ul class="lista-exp">
+      <li><code class="inline">key={t.id}</code>: ahora la clave es el id de cada tarea. Si usáramos la posición y borráramos la tarea del medio, las de debajo cambiarían de posición y React podría confundirlas (por ejemplo, dejando el tachado en la tarea equivocada). El id viaja con la tarea, la tengas donde la tengas.</li>
+      <li><code class="inline">style={{ textDecoration: t.hecha ? "line-through" : "none" }}</code>: las <strong>dobles llaves</strong> no son raras. Las de fuera abren «aquí va JavaScript» dentro del JSX; las de dentro son un <strong>objeto</strong> con los estilos. Y el ternario elige entre tachado o normal según <code class="inline">t.hecha</code>.</li>
+    </ul>
+    <h3 class="sub-title"><span class="sub-num">6</span>Seguir una sesión de uso con datos</h3>
+    <p>Mira cómo evolucionan los dos estados con acciones reales. Cada fila es una llamada a <code class="inline">set</code> y, por tanto, un nuevo render:</p>
+    <div class="tabla-wrap"><table class="estado"><thead><tr><th>Acción</th><th><code class="inline">tareas</code></th><th><code class="inline">texto</code></th><th>En pantalla</th></tr></thead><tbody><tr><td>Al cargar</td><td><code class="inline">[]</code></td><td><code class="inline">""</code></td><td>Input vacío, lista vacía</td></tr><tr><td>Escribes «Pan» y pulsas Añadir</td><td><code class="inline">[ {1,"Pan",false} ]</code></td><td><code class="inline">""</code></td><td>Pan en la lista, input vacío</td></tr><tr><td>Escribes «Leche» y Añadir</td><td><code class="inline">[ {1,"Pan",false}, {2,"Leche",false} ]</code></td><td><code class="inline">""</code></td><td>Pan y Leche</td></tr><tr><td>Clic en el texto «Pan»</td><td><code class="inline">[ {1,"Pan",true}, {2,"Leche",false} ]</code></td><td><code class="inline">""</code></td><td><s>Pan</s> y Leche</td></tr><tr><td>Clic otra vez en «Pan»</td><td><code class="inline">[ {1,"Pan",false}, {2,"Leche",false} ]</code></td><td><code class="inline">""</code></td><td>Pan vuelve a la normalidad</td></tr><tr><td>Eliminar «Leche»</td><td><code class="inline">[ {1,"Pan",false} ]</code></td><td><code class="inline">""</code></td><td>Solo queda Pan</td></tr><tr><td>Pulsas Añadir con el input vacío</td><td><code class="inline">[ {1,"Pan",false} ]</code></td><td><code class="inline">""</code></td><td>Nada cambia: el <code class="inline">return</code> de <code class="inline">trim()</code> lo impide</td></tr></tbody></table></div>
+    <p>Fíjate en algo importante: en <strong>ninguna</strong> fila hemos tocado el DOM a mano. Solo cambiamos el estado, y React se encarga de que la pantalla refleje esos valores. Es la idea central de la sesión.</p>
+    <h3 class="sub-title"><span class="sub-num">7</span>Cuando algo no funciona</h3>
+    <div class="trouble">
+      <div class="trouble-item">
+        <p class="q">Escribo en el input y no aparece nada</p>
+        <p>Falta el <code class="inline">onChange</code> (o no llama a <code class="inline">setTexto</code>). Con <code class="inline">value={texto}</code> el input solo muestra lo que diga el estado.</p>
+      </div>
+      <div class="trouble-item">
+        <p class="q">Pulso en una tarea y no se tacha</p>
+        <p>Casi seguro has mutado: <code class="inline">t.hecha = !t.hecha</code> o has devuelto el mismo array. Usa <code class="inline">.map()</code> con la copia <code class="inline">{ ...t, hecha: !t.hecha }</code> y pásalo a <code class="inline">setTareas</code>.</p>
+      </div>
+      <div class="trouble-item">
+        <p class="q">Al pulsar Añadir se añaden dos tareas, o se vuelve loco</p>
+        <p>Has escrito <code class="inline">onClick={anadirTarea()}</code> con paréntesis: se ejecuta en cada render. Quita los paréntesis, o usa la flecha <code class="inline">() =&gt; ...</code> si necesitas pasar un argumento.</p>
+      </div>
+      <div class="trouble-item">
+        <p class="q">La consola avisa de una «key»</p>
+        <p>Falta <code class="inline">key={t.id}</code> en el elemento que repites con <code class="inline">.map()</code>, o estás usando algo no único.</p>
+      </div>
+      <div class="trouble-item">
+        <p class="q">Se pueden añadir tareas vacías</p>
+        <p>Falta la línea <code class="inline">if (texto.trim() === "") return;</code> al principio de <code class="inline">anadirTarea</code>.</p>
+      </div>
+    </div>
+    <p style="margin-top:20px;">Fíjate en el patrón que se repite en las tres funciones: ninguna toca <code class="inline">tareas</code> directamente, todas construyen una versión nueva (con <code class="inline">[...tareas, nueva]</code>, <code class="inline">.map()</code> o <code class="inline">.filter()</code>) y se la pasan a <code class="inline">setTareas</code>. Es el mismo principio de &ldquo;nunca mutar&rdquo; de antes, aplicado tres veces.</p>
     <div class="checkpoint">
       <div class="checkpoint-title">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
