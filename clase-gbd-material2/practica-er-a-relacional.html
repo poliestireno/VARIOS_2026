@@ -1,0 +1,1902 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>De E/R a tablas, paso a paso</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --paper: #F5F6FA;
+    --surface: #FFFFFF;
+    --ink: #1C2333;
+    --muted: #5B6478;
+    --accent: #2B6CB0;
+    --accent-ink: #FFFFFF;
+    --accent-2: #0F8B8D;
+    --line: #DDE1EA;
+    --line-soft: #E9ECF3;
+    --code-bg: #171B26;
+    --code-ink: #E7E9F2;
+    --code-muted: #8890A6;
+    --code-accent: #4C9AE0;
+    --code-line: #2A2F3D;
+    --shadow: 0 1px 2px rgba(28, 35, 51, 0.06), 0 6px 16px rgba(28, 35, 51, 0.05);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #12141C;
+      --surface: #1A1E29;
+      --ink: #E7E9F2;
+      --muted: #9AA1B4;
+      --accent: #6FA3D8;
+      --accent-ink: #0D1B2A;
+      --accent-2: #35C2BE;
+      --line: #2B3040;
+      --line-soft: #232838;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 20px rgba(0, 0, 0, 0.25);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --paper: #12141C;
+    --surface: #1A1E29;
+    --ink: #E7E9F2;
+    --muted: #9AA1B4;
+    --accent: #6FA3D8;
+    --accent-ink: #0D1B2A;
+    --accent-2: #35C2BE;
+    --line: #2B3040;
+    --line-soft: #232838;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 20px rgba(0, 0, 0, 0.25);
+  }
+
+  * { box-sizing: border-box; }
+  ::selection { background: var(--accent); color: var(--accent-ink); }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+    font-size: 16.5px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    max-width: 700px;
+    margin: 0 auto;
+    padding: 56px 24px 96px;
+  }
+
+  header.top {
+    margin-bottom: 40px;
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 12.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--accent-2);
+    background: color-mix(in srgb, var(--accent-2) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-2) 30%, transparent);
+    padding: 5px 10px;
+    border-radius: 5px;
+  }
+
+  h1 {
+    font-family: "Lexend", ui-sans-serif, system-ui, sans-serif;
+    font-weight: 700;
+    font-size: clamp(2rem, 5vw, 2.6rem);
+    line-height: 1.12;
+    letter-spacing: -0.01em;
+    margin: 18px 0 10px;
+    text-wrap: balance;
+  }
+
+  .lede {
+    color: var(--muted);
+    font-size: 1.08rem;
+    max-width: 62ch;
+    margin: 0;
+  }
+
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 20px;
+  }
+
+  .meta-chip {
+    font-size: 13px;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+  }
+
+  section.block {
+    margin-top: 44px;
+  }
+
+  h2.block-title {
+    font-family: "Lexend", ui-sans-serif, system-ui, sans-serif;
+    font-weight: 600;
+    font-size: 1.05rem;
+    letter-spacing: 0.01em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+
+  section.block p {
+    margin: 0 0 14px;
+  }
+
+  section.block ul {
+    margin: 0 0 14px;
+    padding-left: 22px;
+  }
+
+  section.block li {
+    margin-bottom: 6px;
+  }
+
+  h3.option-title {
+    font-family: "Lexend", ui-sans-serif, system-ui, sans-serif;
+    font-weight: 600;
+    font-size: 1.2rem;
+    color: var(--ink);
+    margin: 40px 0 4px;
+  }
+
+  .checklist {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: var(--shadow);
+  }
+
+  .checklist li {
+    list-style: none;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    font-size: 15px;
+    margin-bottom: 0;
+  }
+
+  .checklist ul { margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+
+  .checklist svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    color: var(--accent-2);
+  }
+
+  .learn-list {
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+  }
+
+  .learn-list li {
+    list-style: none;
+    padding-left: 20px;
+    position: relative;
+    color: var(--ink);
+    margin-bottom: 0;
+  }
+
+  .learn-list li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 10px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .step {
+    display: flex;
+    gap: 18px;
+    margin-top: 32px;
+    padding-top: 32px;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .step:first-of-type { border-top: none; padding-top: 0; }
+
+  .step-chip {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-weight: 500;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .step-body { flex: 1; min-width: 0; }
+
+  .step h3 {
+    font-family: "Lexend", ui-sans-serif, system-ui, sans-serif;
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin: 4px 0 8px;
+  }
+
+  .step p {
+    margin: 0 0 12px;
+    color: var(--ink);
+  }
+
+  .step p.small {
+    color: var(--muted);
+    font-size: 14.5px;
+  }
+
+  .term {
+    background: var(--code-bg);
+    border: 1px solid var(--code-line);
+    border-radius: 8px;
+    overflow: hidden;
+    margin: 14px 0;
+    box-shadow: var(--shadow);
+  }
+
+  .term-bar {
+    display: flex;
+    gap: 6px;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--code-line);
+  }
+
+  .term-bar span {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--code-line);
+  }
+
+  .term pre {
+    margin: 0;
+    padding: 14px 16px 16px;
+    overflow-x: auto;
+  }
+
+  .term code {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 13.6px;
+    line-height: 1.7;
+    color: var(--code-ink);
+  }
+
+  .term .prompt { color: var(--code-muted); }
+  .term .cmt { color: var(--code-muted); }
+  .term .hl { color: var(--code-accent); }
+
+  code.inline {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 0.88em;
+    background: var(--line-soft);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 0.1em 0.4em;
+  }
+
+  .code-panel {
+    background: var(--code-bg);
+    border: 1px solid var(--code-line);
+    border-radius: 8px;
+    margin: 14px 0;
+    box-shadow: var(--shadow);
+  }
+
+  .code-panel .term-bar { }
+
+  .code-panel pre {
+    margin: 0;
+    padding: 16px 18px 18px;
+    overflow-x: auto;
+  }
+
+  .code-panel code {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 13px;
+    line-height: 1.75;
+    color: var(--code-ink);
+    white-space: pre;
+  }
+
+  .code-panel .tag { color: var(--accent-2); }
+  .code-panel .str { color: #C9D96B; }
+  .code-panel .kw { color: var(--code-accent); }
+  .code-panel .com { color: var(--code-muted); font-style: italic; }
+  .code-panel .prop { color: #8FB8FF; }
+  .code-panel .hl { color: var(--code-accent); }
+
+  .callout {
+    border-radius: 10px;
+    border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line));
+    background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+    padding: 16px 18px;
+    margin: 16px 0;
+  }
+
+  .callout .callout-title {
+    font-family: "Lexend", sans-serif;
+    font-weight: 600;
+    font-size: 14.5px;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .callout .callout-title svg { width: 16px; height: 16px; flex: none; }
+
+  .callout p { margin: 0 0 8px; font-size: 14.5px; }
+  .callout p:last-child { margin-bottom: 0; }
+
+  .ejemplo-card {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    padding: 16px 18px;
+    margin: 14px 0;
+    box-shadow: var(--shadow);
+  }
+
+  .ejemplo-num {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--accent-ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "Lexend", sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+  }
+
+  .ejemplo-card p { margin: 0 0 6px; font-size: 14.5px; }
+  .ejemplo-card p:last-child { margin-bottom: 0; }
+
+  .ejemplo-title {
+    font-family: "Lexend", sans-serif;
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--ink);
+  }
+
+  .ejemplo-rel {
+    font-weight: 400;
+    color: var(--muted);
+    font-size: 13.5px;
+  }
+
+  .ejemplo-formula {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 13px;
+    color: var(--accent-2);
+  }
+
+  .tabla-cardinalidad {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 14px 0;
+    font-size: 14px;
+  }
+
+  .tabla-cardinalidad th, .tabla-cardinalidad td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+  }
+
+  .tabla-cardinalidad th {
+    font-family: "Lexend", sans-serif;
+    font-weight: 600;
+    color: var(--muted);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  .tabla-cardinalidad td.formula {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    color: var(--ink);
+    font-size: 13px;
+  }
+
+  .tabla-cardinalidad td.general {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-weight: 600;
+    color: var(--accent-2);
+  }
+
+  .tabla-cardinalidad tr:last-child td { border-bottom: none; }
+
+  .checkpoint {
+    border-radius: 10px;
+    border: 1px solid color-mix(in srgb, var(--accent-2) 35%, var(--line));
+    background: color-mix(in srgb, var(--accent-2) 8%, var(--surface));
+    padding: 14px 16px;
+    margin: 14px 0;
+  }
+
+  .checkpoint .checkpoint-title {
+    font-family: "Lexend", sans-serif;
+    font-weight: 600;
+    font-size: 13.5px;
+    color: var(--accent-2);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+
+  .checkpoint .checkpoint-title svg { width: 15px; height: 15px; flex: none; }
+
+  .checkpoint p {
+    margin: 0;
+    font-size: 14px;
+    color: var(--ink);
+  }
+
+  .substep {
+    display: flex;
+    gap: 14px;
+    margin: 18px 0 0 16px;
+    padding-left: 16px;
+    border-left: 2px solid var(--line-soft);
+  }
+
+  .substep-chip {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    background: var(--line-soft);
+    color: var(--muted);
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-weight: 500;
+    font-size: 11.5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .substep h4 {
+    font-family: "Lexend", ui-sans-serif, system-ui, sans-serif;
+    font-size: 0.98rem;
+    font-weight: 600;
+    margin: 2px 0 6px;
+  }
+
+  .substep p {
+    margin: 0 0 8px;
+    font-size: 14.5px;
+    color: var(--ink);
+  }
+
+  .substep .code-panel, .substep .term {
+    margin: 10px 0;
+  }
+
+  details.full-code {
+    margin-top: 16px;
+  }
+
+  details.full-code summary {
+    cursor: pointer;
+    font-family: "Lexend", sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--accent-2);
+    list-style: none;
+  }
+
+  details.full-code summary::-webkit-details-marker { display: none; }
+
+  details.full-code summary::before {
+    content: "▸ ";
+  }
+
+  details.full-code[open] summary::before {
+    content: "▾ ";
+  }
+
+  .trouble {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .trouble-item {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 18px;
+    box-shadow: var(--shadow);
+  }
+
+  .trouble-item .q {
+    font-family: "Lexend", sans-serif;
+    font-weight: 600;
+    font-size: 14.5px;
+    margin: 0 0 6px;
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+  }
+
+  .trouble-item .q::before {
+    content: "?";
+    font-family: "IBM Plex Mono", monospace;
+    color: var(--accent-2);
+    font-weight: 500;
+  }
+
+  .trouble-item p {
+    margin: 0;
+    font-size: 14.5px;
+    color: var(--muted);
+  }
+
+  .trouble-item p + p { margin-top: 8px; }
+
+  footer.end {
+    margin-top: 52px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line-soft);
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  a { color: var(--accent-2); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .step { transition: none; }
+  }
+
+  nav.toc {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin: 20px 0 0;
+    box-shadow: var(--shadow);
+  }
+  nav.toc .toc-title {
+    font-family: "Lexend", sans-serif;
+    font-weight: 600;
+    font-size: 12.5px;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 10px;
+  }
+  nav.toc ol { margin: 0; padding-left: 20px; columns: 2; column-gap: 24px; }
+  nav.toc li { font-size: 14px; margin-bottom: 6px; break-inside: avoid; }
+  nav.toc a { color: var(--ink); text-decoration: none; }
+  nav.toc a:hover { color: var(--accent-2); text-decoration: underline; }
+
+  .diagram {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    margin: 16px 0;
+    padding: 18px;
+    display: flex;
+    justify-content: center;
+    overflow-x: auto;
+  }
+  .diagram svg { max-width: 100%; height: auto; }
+  .diagram-caption {
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    margin: -8px 0 16px;
+  }
+
+  .notacion {
+    background: var(--code-bg);
+    border: 1px solid var(--code-line);
+    border-radius: 8px;
+    margin: 14px 0;
+    box-shadow: var(--shadow);
+  }
+  .notacion .term-bar {
+    display: flex;
+    gap: 6px;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--code-line);
+  }
+  .notacion .term-bar span { width: 9px; height: 9px; border-radius: 50%; background: var(--code-line); }
+  .notacion pre { margin: 0; padding: 14px 18px 16px; overflow-x: auto; }
+  .notacion code {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--code-ink);
+    white-space: pre;
+  }
+  .notacion .kw { color: var(--code-accent); font-weight: 500; }
+  .notacion .ent { color: #8FB8FF; }
+  .notacion .attr { color: #C9D96B; }
+  .notacion .com { color: var(--code-muted); font-style: italic; }
+
+  h2.section-title {
+    font-family: "Lexend", ui-sans-serif, system-ui, sans-serif;
+    font-weight: 700;
+    font-size: 1.35rem;
+    margin: 0 0 4px;
+    scroll-margin-top: 24px;
+  }
+  .section-num {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 13px;
+    color: var(--accent-2);
+    display: block;
+    margin-bottom: 4px;
+  }
+  section.tema {
+    margin-top: 52px;
+    padding-top: 28px;
+    border-top: 1px solid var(--line-soft);
+  }
+  section.tema:first-of-type { border-top: none; }
+  h3.subtema {
+    font-family: "Lexend", ui-sans-serif, system-ui, sans-serif;
+    font-weight: 600;
+    font-size: 1.05rem;
+    margin: 28px 0 8px;
+  }
+
+  /* --- tablas relacionales --- */
+  .rt-row { display: flex; flex-wrap: wrap; gap: 14px 18px; margin: 14px 0; align-items: flex-start; }
+  .rt-wrap { overflow-x: auto; max-width: 100%; }
+  table.rt { border-collapse: collapse; font-size: 13px; background: var(--surface); box-shadow: var(--shadow); border-radius: 6px; }
+  table.rt caption { text-align: left; font-family: "Lexend", sans-serif; font-weight: 600; font-size: 13.5px; padding: 0 2px 6px; color: var(--ink); caption-side: top; }
+  table.rt th, table.rt td { border: 1px solid var(--line); padding: 5px 10px; text-align: left; white-space: nowrap; }
+  table.rt th { background: var(--line-soft); font-family: "IBM Plex Mono", monospace; font-weight: 500; font-size: 12.5px; vertical-align: bottom; }
+  table.rt th.pk > span.n { text-decoration: underline; text-decoration-thickness: 1.5px; }
+  table.rt th.fk > span.n { text-decoration: underline; text-decoration-style: dashed; }
+  table.rt th small { display: block; font-size: 10.5px; color: var(--accent-2); font-weight: 500; letter-spacing: 0.03em; }
+  table.rt td.null { color: var(--muted); font-style: italic; }
+  table.rt td.del { background: color-mix(in srgb, #C0392B 14%, var(--surface)); text-decoration: line-through; }
+  table.rt td.chg { background: color-mix(in srgb, var(--accent-2) 16%, var(--surface)); font-weight: 600; }
+  table.rt tr.del td { background: color-mix(in srgb, #C0392B 14%, var(--surface)); text-decoration: line-through; color: var(--muted); }
+  .flecha { align-self: center; font-family: "IBM Plex Mono", monospace; color: var(--accent-2); font-size: 20px; }
+  .notacion code { white-space: pre-wrap; word-break: break-word; }
+  .notacion .str { color: #C9D96B; }
+  .notacion .num { color: #E0B26A; }
+  .chuleta td.formula { white-space: normal; }
+  .tag-pill { font-family: "IBM Plex Mono", monospace; font-size: 11.5px; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; color: var(--accent-2); }
+  .doble { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 640px) { .doble { grid-template-columns: 1fr; } nav.toc ol { columns: 1; } }
+
+  .enun { border-left: 4px solid var(--accent); background: var(--surface); padding: 10px 16px; border-radius: 0 8px 8px 0; margin: 14px 0; box-shadow: var(--shadow); font-size: 15px; }
+  .enun .lbl { display: block; font-family: "IBM Plex Mono", monospace; font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); margin-bottom: 2px; }
+  .paso { display: flex; gap: 12px; margin: 16px 0 6px; }
+  .paso-n { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--accent-2); color: #fff; font-family: "Lexend", sans-serif; font-weight: 600; font-size: 13px; display: flex; align-items: center; justify-content: center; margin-top: 2px; }
+  .paso-body { flex: 1; min-width: 0; }
+  .paso-body > p:first-child { margin-top: 2px; }
+  .paso-t { font-family: "Lexend", sans-serif; font-weight: 600; font-size: 14.5px; margin: 2px 0 6px; }
+  details.tarea { margin: 18px 0; border: 1px dashed var(--accent); border-radius: 10px; background: color-mix(in srgb, var(--accent) 5%, var(--surface)); padding: 0 16px; }
+  details.tarea > summary { cursor: pointer; font-family: "Lexend", sans-serif; font-weight: 600; font-size: 14.5px; color: var(--accent); padding: 12px 0; }
+  details.tarea[open] > summary { border-bottom: 1px dashed var(--accent); margin-bottom: 12px; }
+  details.tarea > .tarea-body { padding-bottom: 6px; }
+  .minitabla td, .minitabla th { white-space: normal; }
+  h3.caso { font-family: "Lexend", sans-serif; font-weight: 700; font-size: 1.15rem; margin: 40px 0 6px; padding-top: 22px; border-top: 1px dashed var(--line); }
+  h3.caso .n { font-family: "IBM Plex Mono", monospace; font-size: 12.5px; background: var(--accent); color: var(--accent-ink); border-radius: 6px; padding: 2px 8px; margin-right: 10px; vertical-align: 2px; }
+</style>
+
+<div class="page">
+
+  <header class="top">
+    <span class="eyebrow">RA3 &middot; Práctica guiada</span>
+    <h1>De E/R a tablas, paso a paso</h1>
+    <p class="lede">Una página para <strong>leer y reproducir en clase</strong>: cada caso empieza con un enunciado de una frase, lo dibujamos, decidimos qué regla toca, escribimos las tablas y las rellenamos con datos. Siempre los mismos cinco pasos, con ejemplos muy sencillos. Primero N:M, 1:N, 1:1 y reflexivas; al final, herencia, ternarias y entidades débiles.</p>
+    <div class="meta-row">
+      <span class="meta-chip">RA3</span>
+      <span class="meta-chip">Práctica</span>
+      <span class="meta-chip">De E/R a modelo relacional</span>
+    </div>
+    <p style="margin-top:16px;"><a href="index.html" style="color:var(--accent-2);font-family:'IBM Plex Mono',monospace;font-size:13px;text-decoration:none;">&larr; Volver al índice del módulo</a> &nbsp;&middot;&nbsp; <a href="teoria-modelo-relacional.html" style="color:var(--accent-2);font-family:'IBM Plex Mono',monospace;font-size:13px;text-decoration:none;">Teoría completa del modelo relacional &rarr;</a></p>
+  </header>
+
+  <nav class="toc">
+    <p class="toc-title">Contenido</p>
+    <ol>
+      <li><a href="#como">Cómo usar esta página</a></li>
+      <li><a href="#base">Lo mínimo antes de empezar</a></li>
+      <li><a href="#nm">Parte 1 &middot; Relaciones N:M</a></li>
+      <li><a href="#1n">Relaciones 1:N</a></li>
+      <li><a href="#11">Relaciones 1:1</a></li>
+      <li><a href="#reflexivas">Relaciones reflexivas</a></li>
+      <li><a href="#herencia">Parte 2 &middot; Herencia</a></li>
+      <li><a href="#ternarias">Ternarias</a></li>
+      <li><a href="#debiles">Entidades débiles</a></li>
+      <li><a href="#resumen">Resumen y ejercicios finales</a></li>
+    </ol>
+  </nav>
+
+  <section class="tema" id="como">
+    <span class="section-num">01</span>
+    <h2 class="section-title">Cómo usar esta página</h2>
+    <p>Cada caso sigue <strong>el mismo guion de cinco pasos</strong>. La idea es hacerlo en clase a la vez: el profesor lo va dibujando en la pizarra y el alumnado lo reproduce en su cuaderno antes de ver la solución.</p>
+    <table class="tabla-cardinalidad">
+      <thead>
+      <tr><th>Paso</th><th>Qué hacemos</th><th>En la pizarra</th></tr>
+      </thead>
+      <tbody>
+      <tr><td><strong>1</strong></td><td>Leemos el enunciado y dibujamos el E/R</td><td>Entidades, relación, atributos</td></tr>
+      <tr><td><strong>2</strong></td><td>Ponemos las cardinalidades con <strong>una pregunta por cada lado</strong></td><td>Los pares (mín,máx)</td></tr>
+      <tr><td><strong>3</strong></td><td>Decidimos <strong>qué regla toca</strong></td><td>Una frase: «tabla nueva», «propagar clave»&hellip;</td></tr>
+      <tr><td><strong>4</strong></td><td>Escribimos el esquema de las tablas con PK, FK y (U)</td><td>Una línea por tabla</td></tr>
+      <tr><td><strong>5</strong></td><td>Rellenamos con datos (<strong>mínimo 3 o 4 filas</strong>) y comprobamos</td><td>Las tablas con datos</td></tr>
+      </tbody>
+    </table>
+    <p>Al final de cada bloque hay un recuadro <strong>«Hazlo tú»</strong> desplegable: léelo, resuélvelo en tu cuaderno y solo después abre la solución.</p>
+    <div class="callout">
+      <div class="callout-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg> Cómo se leen las cardinalidades</div>
+      <p>Usamos la convención del tema de Entidad/Relación. Para poner el par junto a una entidad <strong>X</strong>: coge <strong>una sola instancia de la entidad de enfrente</strong> y pregúntate «&iquest;con cuántas X se relaciona, como mínimo y como máximo?». Esa respuesta va junto a X. Ejemplo: <em>Cliente &ndash; Pedido</em>. Fijo un pedido: &iquest;de cuántos clientes es? De 1 solo &rarr; <code class="inline">(1,1)</code> junto a Cliente. Fijo un cliente: &iquest;cuántos pedidos tiene? De 0 a muchos &rarr; <code class="inline">(0,N)</code> junto a Pedido.</p>
+    </div>
+
+  </section>
+
+  <section class="tema" id="base">
+    <span class="section-num">02</span>
+    <h2 class="section-title">Lo mínimo antes de empezar</h2>
+    <p>Para pasar de E/R a tablas solo necesitas <strong>tres ideas</strong>. Si las tienes claras, el resto de la página es aplicarlas una y otra vez.</p>
+    <table class="tabla-cardinalidad">
+      <thead>
+      <tr><th>Idea</th><th>Qué es</th><th>Cómo lo escribimos</th></tr>
+      </thead>
+      <tbody>
+      <tr><td><strong>Clave primaria (PK)</strong></td><td>Lo que identifica cada fila de una tabla; no se repite nunca</td><td><code class="inline">cod_alumno (PK)</code></td></tr>
+      <tr><td><strong>Clave ajena (FK)</strong></td><td>Una columna que guarda la PK de <em>otra</em> tabla: así una fila «apunta» a una fila de otra tabla</td><td><code class="inline">cod_curso (FK:Cursos)</code></td></tr>
+      <tr><td><strong>Única (U)</strong></td><td>Una columna que tampoco puede repetirse, aunque no sea la PK</td><td><code class="inline">email (U)</code></td></tr>
+      </tbody>
+    </table>
+    <p>Y una regla que va <em>antes</em> que todas las demás: <strong>cada entidad se convierte en una tabla</strong>, cada atributo en una columna y el identificador (el atributo subrayado) en la clave primaria.</p>
+    <h3 class="caso"><span class="n">0</span>Calentamiento: una sola entidad</h3>
+    <div class="enun"><span class="lbl">Enunciado</span>Un instituto guarda de cada <strong>alumno</strong> su código, su nombre y su curso.</div>
+    <div class="paso"><div class="paso-n">1</div><div class="paso-body"><p class="paso-t">Dibujamos</p>
+    <div class="diagram">
+      <svg viewBox="0 0 600 205" font-family="IBM Plex Sans, sans-serif">
+        <line x1="300" y1="150" x2="120" y2="62" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="300" y1="150" x2="300" y2="62" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="300" y1="150" x2="480" y2="62" stroke="var(--muted)" stroke-width="1.2"/>
+        <ellipse cx="120" cy="44" rx="54" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="120" y="48" text-anchor="middle" font-size="12" fill="var(--ink)" style="text-decoration:underline;">cod_alumno</text>
+        <ellipse cx="300" cy="44" rx="54" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="300" y="48" text-anchor="middle" font-size="12" fill="var(--ink)">nombre</text>
+        <ellipse cx="480" cy="44" rx="54" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="480" y="48" text-anchor="middle" font-size="12" fill="var(--ink)">curso</text>
+        <rect x="235" y="150" width="130" height="46" rx="4" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="300" y="178" text-anchor="middle" font-size="14.5" font-weight="600" fill="var(--ink)">Alumno</text>
+      </svg>
+    </div>
+    </div></div>
+    <div class="paso"><div class="paso-n">2</div><div class="paso-body"><p class="paso-t">Escribimos la tabla</p>
+    <div class="notacion">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="ent">Alumnos</span>: (<span class="attr">cod_alumno (PK)</span>, <span class="attr">nombre</span>, <span class="attr">curso</span>)</code></pre>
+    </div>
+    <p>El atributo subrayado pasa a ser la clave primaria. Lo demás son columnas normales.</p>
+    </div></div>
+    <div class="paso"><div class="paso-n">3</div><div class="paso-body"><p class="paso-t">La rellenamos</p>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Alumnos</caption><thead><tr><th class="pk"><span class="n">cod_alumno</span><small>PK</small></th><th class=""><span class="n">nombre</span></th><th class=""><span class="n">curso</span></th></tr></thead><tbody><tr><td>1</td><td>Ana</td><td>1ºASIR</td></tr><tr><td>2</td><td>Luis</td><td>1ºASIR</td></tr><tr><td>3</td><td>Marta</td><td>2ºASIR</td></tr><tr><td>4</td><td>Pablo</td><td>2ºDAM</td></tr></tbody></table></div></div>
+    <p>Cada fila es un alumno y <code class="inline">cod_alumno</code> no se repite. Con una sola entidad, eso es todo; lo interesante empieza cuando hay <em>relaciones</em> entre entidades.</p>
+    </div></div>
+
+  </section>
+
+  <section class="tema" id="nm">
+    <span class="section-num">03</span>
+    <h2 class="section-title">Parte 1 &middot; Relaciones N:M</h2>
+    <p>Es el caso más fácil de recordar: <strong>una relación N:M siempre se convierte en una tabla nueva</strong>, con las claves de las dos entidades como claves ajenas, y su clave primaria es la <strong>pareja</strong> de las dos.</p>
+    <div class="callout">
+      <div class="callout-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg> La frase que hay que aprenderse</div>
+      <p>«N:M &rarr; tabla nueva con <strong>dos FK</strong>; la PK son <strong>las dos juntas</strong>». Los atributos de la relación van a esa tabla nueva.</p>
+    </div>
+    <h3 class="caso"><span class="n">1.1</span>Alumnos y asignaturas (el caso básico)</h3>
+    <div class="enun"><span class="lbl">Enunciado</span>Un alumno se matricula en una o varias asignaturas, y una asignatura tiene varios alumnos (o ninguno todavía).</div>
+    <div class="paso"><div class="paso-n">1</div><div class="paso-body"><p class="paso-t">Dibujamos el E/R</p>
+    <div class="diagram">
+      <svg viewBox="0 0 600 150" font-family="IBM Plex Sans, sans-serif">
+        <line x1="100" y1="85" x2="54" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="140" y1="85" x2="186" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="460" y1="85" x2="414" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="500" y1="85" x2="546" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="180" y1="108" x2="234" y2="108" stroke="var(--ink)" stroke-width="1.5"/>
+        <line x1="366" y1="108" x2="420" y2="108" stroke="var(--ink)" stroke-width="1.5"/>
+        <rect x="60" y="85" width="120" height="46" rx="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="120" y="113" text-anchor="middle" font-size="14"  fill="var(--ink)">Alumno</text>
+        <rect x="420" y="85" width="120" height="46" rx="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="480" y="113" text-anchor="middle" font-size="14"  fill="var(--ink)">Asignatura</text>
+        <polygon points="234,108 300,76 366,108 300,140" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="300" y="112" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ink)">Se_matricula</text>
+        <text x="204" y="100" text-anchor="middle" font-size="13" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace">(0,N)</text>
+        <text x="396" y="100" text-anchor="middle" font-size="13" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace">(1,N)</text>
+        <ellipse cx="54" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="54" y="38" text-anchor="middle" font-size="12" fill="var(--ink)" style="text-decoration:underline;">id_alumno</text>
+        <ellipse cx="186" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="186" y="38" text-anchor="middle" font-size="12" fill="var(--ink)">nombre</text>
+        <ellipse cx="414" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="414" y="38" text-anchor="middle" font-size="12" fill="var(--ink)" style="text-decoration:underline;">cod_asig</text>
+        <ellipse cx="546" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="546" y="38" text-anchor="middle" font-size="12" fill="var(--ink)">nombre</text>
+      </svg>
+    </div>
+    </div></div>
+    <div class="paso"><div class="paso-n">2</div><div class="paso-body"><p class="paso-t">Preguntamos por cada lado</p>
+    <ul>
+      <li>Fijo un <strong>alumno</strong>: &iquest;en cuántas asignaturas está? En 1 o más &rarr; <code class="inline">(1,N)</code> junto a Asignatura.</li>
+      <li>Fijo una <strong>asignatura</strong>: &iquest;cuántos alumnos tiene? 0 o más &rarr; <code class="inline">(0,N)</code> junto a Alumno.</li>
+    </ul>
+    <p>Máximo «N» en los dos lados: es una <strong>N:M</strong>.</p>
+    </div></div>
+    <div class="paso"><div class="paso-n">3</div><div class="paso-body"><p class="paso-t">&iquest;Qué regla toca?</p>
+    <p>N:M &rarr; <strong>tabla nueva</strong> <code class="inline">Matriculas</code> con <code class="inline">id_alumno</code> y <code class="inline">cod_asig</code>; la PK son las dos.</p>
+    </div></div>
+    <div class="paso"><div class="paso-n">4</div><div class="paso-body"><p class="paso-t">Escribimos las tablas</p>
+    <div class="notacion">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="ent">Alumnos</span>: (<span class="attr">id_alumno (PK)</span>, <span class="attr">nombre</span>)
+<span class="ent">Asignaturas</span>: (<span class="attr">cod_asig (PK)</span>, <span class="attr">nombre</span>)
+<span class="ent">Matriculas</span>: (<span class="attr">id_alumno (FK:Alumnos)</span>, <span class="attr">cod_asig (FK:Asignaturas)</span>, <span class="attr">(PK id_alumno, cod_asig)</span>)</code></pre>
+    </div>
+    </div></div>
+    <div class="paso"><div class="paso-n">5</div><div class="paso-body"><p class="paso-t">Rellenamos con datos</p>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Alumnos</caption><thead><tr><th class="pk"><span class="n">id_alumno</span><small>PK</small></th><th class=""><span class="n">nombre</span></th></tr></thead><tbody><tr><td>1</td><td>Ana</td></tr><tr><td>2</td><td>Luis</td></tr><tr><td>3</td><td>Marta</td></tr></tbody></table></div><div class="rt-wrap"><table class="rt"><caption>Asignaturas</caption><thead><tr><th class="pk"><span class="n">cod_asig</span><small>PK</small></th><th class=""><span class="n">nombre</span></th></tr></thead><tbody><tr><td>BD</td><td>Bases de datos</td></tr><tr><td>LM</td><td>Lenguajes de marcas</td></tr><tr><td>SO</td><td>Sistemas operativos</td></tr><tr><td>EIE</td><td>Empresa</td></tr></tbody></table></div><div class="rt-wrap"><table class="rt"><caption>Matriculas</caption><thead><tr><th class="pk"><span class="n">id_alumno</span><small>PK,FK</small></th><th class="pk"><span class="n">cod_asig</span><small>PK,FK</small></th></tr></thead><tbody><tr><td>1</td><td>BD</td></tr><tr><td>1</td><td>LM</td></tr><tr><td>2</td><td>BD</td></tr><tr><td>3</td><td>SO</td></tr><tr><td>3</td><td>BD</td></tr></tbody></table></div></div>
+    <p>Léelo en voz alta: Ana está en BD y LM; Luis, solo en BD; Marta, en SO y BD. La asignatura EIE no aparece en <code class="inline">Matriculas</code>: nadie se ha matriculado todavía, y eso es el <code class="inline">(0,N)</code>.</p>
+    </div></div>
+    <table class="tabla-cardinalidad minitabla">
+      <thead>
+      <tr><th>Compruébalo</th><th>Respuesta</th></tr>
+      </thead>
+      <tbody>
+      <tr><td>&iquest;Puede Ana matricularse dos veces en BD?</td><td><strong>No.</strong> La pareja <code class="inline">(1, BD)</code> ya existe y la PK no se repite.</td></tr>
+      <tr><td>&iquest;Puede Ana estar en varias asignaturas?</td><td><strong>Sí.</strong> <code class="inline">id_alumno = 1</code> se repite, pero con distinta asignatura: la pareja es distinta.</td></tr>
+      <tr><td>&iquest;Se puede matricular a alguien en la asignatura <code class="inline">XYZ</code>?</td><td><strong>No.</strong> <code class="inline">XYZ</code> no existe en <code class="inline">Asignaturas</code>: la clave ajena lo impide.</td></tr>
+      </tbody>
+    </table>
+    <h3 class="caso"><span class="n">1.2</span>Con un dato de la relación: la nota</h3>
+    <div class="enun"><span class="lbl">Enunciado</span>Igual que antes, pero de cada matrícula guardamos la <strong>nota</strong> del alumno en esa asignatura.</div>
+    <div class="paso"><div class="paso-n">1</div><div class="paso-body"><p class="paso-t">Dibujamos</p>
+    <div class="diagram">
+      <svg viewBox="0 0 600 215" font-family="IBM Plex Sans, sans-serif">
+        <line x1="100" y1="85" x2="54" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="140" y1="85" x2="186" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="460" y1="85" x2="414" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="500" y1="85" x2="546" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="300" y1="140" x2="300" y2="170" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="180" y1="108" x2="234" y2="108" stroke="var(--ink)" stroke-width="1.5"/>
+        <line x1="366" y1="108" x2="420" y2="108" stroke="var(--ink)" stroke-width="1.5"/>
+        <rect x="60" y="85" width="120" height="46" rx="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="120" y="113" text-anchor="middle" font-size="14"  fill="var(--ink)">Alumno</text>
+        <rect x="420" y="85" width="120" height="46" rx="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="480" y="113" text-anchor="middle" font-size="14"  fill="var(--ink)">Asignatura</text>
+        <polygon points="234,108 300,76 366,108 300,140" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="300" y="112" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ink)">Se_matricula</text>
+        <text x="204" y="100" text-anchor="middle" font-size="13" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace">(0,N)</text>
+        <text x="396" y="100" text-anchor="middle" font-size="13" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace">(1,N)</text>
+        <ellipse cx="54" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="54" y="38" text-anchor="middle" font-size="12" fill="var(--ink)" style="text-decoration:underline;">id_alumno</text>
+        <ellipse cx="186" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="186" y="38" text-anchor="middle" font-size="12" fill="var(--ink)">nombre</text>
+        <ellipse cx="414" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="414" y="38" text-anchor="middle" font-size="12" fill="var(--ink)" style="text-decoration:underline;">cod_asig</text>
+        <ellipse cx="546" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="546" y="38" text-anchor="middle" font-size="12" fill="var(--ink)">nombre</text>
+        <ellipse cx="300" cy="184" rx="48" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="300" y="188" text-anchor="middle" font-size="12" fill="var(--ink)">nota</text>
+      </svg>
+    </div>
+    </div></div>
+    <div class="paso"><div class="paso-n">2</div><div class="paso-body"><p class="paso-t">Pregunta clave</p>
+    <p>&iquest;De quién es la nota? <strong>No es del alumno</strong> (Ana tiene una nota distinta en cada asignatura) <strong>ni de la asignatura</strong> (cada alumno saca la suya). Es de <em>la pareja</em> alumno-asignatura, así que es un atributo de la <strong>relación</strong>.</p>
+    </div></div>
+    <div class="paso"><div class="paso-n">3</div><div class="paso-body"><p class="paso-t">Regla</p>
+    <p>Los atributos de una N:M <strong>viajan a la tabla nueva</strong>. La PK no cambia: sigue siendo la pareja.</p>
+    </div></div>
+    <div class="paso"><div class="paso-n">4</div><div class="paso-body"><p class="paso-t">Tablas</p>
+    <div class="notacion">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="ent">Matriculas</span>: (<span class="attr">id_alumno (FK:Alumnos)</span>, <span class="attr">cod_asig (FK:Asignaturas)</span>, <span class="attr">nota (N)</span>, <span class="attr">(PK id_alumno, cod_asig)</span>)</code></pre>
+    </div>
+    <p>Las otras dos tablas no cambian. Ponemos <code class="inline">(N)</code> en la nota porque al matricularse todavía no hay nota (admite NULL).</p>
+    </div></div>
+    <div class="paso"><div class="paso-n">5</div><div class="paso-body"><p class="paso-t">Datos</p>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Matriculas</caption><thead><tr><th class="pk"><span class="n">id_alumno</span><small>PK,FK</small></th><th class="pk"><span class="n">cod_asig</span><small>PK,FK</small></th><th class=""><span class="n">nota</span></th></tr></thead><tbody><tr><td>1</td><td>BD</td><td>8.5</td></tr><tr><td>1</td><td>LM</td><td>6</td></tr><tr><td>2</td><td>BD</td><td>4</td></tr><tr><td>3</td><td>SO</td><td class="null">NULL</td></tr><tr><td>3</td><td>BD</td><td>7</td></tr></tbody></table></div></div>
+    <p>Marta aún no tiene nota en SO: celda a <code class="inline">NULL</code>. Fíjate en que la nota 8,5 de Ana en BD y el 7 de Marta en BD son de la <strong>misma asignatura</strong> y distintos alumnos: cada fila es una pareja.</p>
+    </div></div>
+    <h3 class="caso"><span class="n">1.3</span>Actores y películas</h3>
+    <div class="enun"><span class="lbl">Enunciado</span>Un actor participa en varias películas, y en cada una interpreta a un <strong>personaje</strong>. Una película tiene varios actores.</div>
+    <div class="paso"><div class="paso-n">1</div><div class="paso-body"><p class="paso-t">Dibujamos</p>
+    <div class="diagram">
+      <svg viewBox="0 0 600 215" font-family="IBM Plex Sans, sans-serif">
+        <line x1="100" y1="85" x2="54" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="140" y1="85" x2="186" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="460" y1="85" x2="414" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="500" y1="85" x2="546" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="460" y1="131" x2="414" y2="165" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="300" y1="140" x2="300" y2="170" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="180" y1="108" x2="234" y2="108" stroke="var(--ink)" stroke-width="1.5"/>
+        <line x1="366" y1="108" x2="420" y2="108" stroke="var(--ink)" stroke-width="1.5"/>
+        <rect x="60" y="85" width="120" height="46" rx="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="120" y="113" text-anchor="middle" font-size="14"  fill="var(--ink)">Actor</text>
+        <rect x="420" y="85" width="120" height="46" rx="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="480" y="113" text-anchor="middle" font-size="14"  fill="var(--ink)">Película</text>
+        <polygon points="234,108 300,76 366,108 300,140" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="300" y="112" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ink)">Participa</text>
+        <text x="204" y="100" text-anchor="middle" font-size="13" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace">(1,N)</text>
+        <text x="396" y="100" text-anchor="middle" font-size="13" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace">(0,N)</text>
+        <ellipse cx="54" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="54" y="38" text-anchor="middle" font-size="12" fill="var(--ink)" style="text-decoration:underline;">cod_actor</text>
+        <ellipse cx="186" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="186" y="38" text-anchor="middle" font-size="12" fill="var(--ink)">nombre</text>
+        <ellipse cx="414" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="414" y="38" text-anchor="middle" font-size="12" fill="var(--ink)" style="text-decoration:underline;">cod_peli</text>
+        <ellipse cx="546" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="546" y="38" text-anchor="middle" font-size="12" fill="var(--ink)">título</text>
+        <ellipse cx="414" cy="184" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="414" y="188" text-anchor="middle" font-size="12" fill="var(--ink)">año</text>
+        <ellipse cx="300" cy="184" rx="48" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="300" y="188" text-anchor="middle" font-size="12" fill="var(--ink)">personaje</text>
+      </svg>
+    </div>
+    </div></div>
+    <div class="paso"><div class="paso-n">2</div><div class="paso-body"><p class="paso-t">Cardinalidades y regla</p>
+    <p>Muchos actores por película y muchas películas por actor: <strong>N:M</strong> &rarr; tabla nueva. El <code class="inline">personaje</code> es de la pareja actor-película, así que va a la tabla nueva.</p>
+    </div></div>
+    <div class="paso"><div class="paso-n">3</div><div class="paso-body"><p class="paso-t">Tablas y datos</p>
+    <div class="notacion">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="ent">Actores</span>: (<span class="attr">cod_actor (PK)</span>, <span class="attr">nombre</span>)
+<span class="ent">Peliculas</span>: (<span class="attr">cod_peli (PK)</span>, <span class="attr">título</span>, <span class="attr">año</span>)
+<span class="ent">Participa</span>: (<span class="attr">cod_actor (FK:Actores)</span>, <span class="attr">cod_peli (FK:Peliculas)</span>, <span class="attr">personaje</span>, <span class="attr">(PK cod_actor, cod_peli)</span>)</code></pre>
+    </div>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Actores</caption><thead><tr><th class="pk"><span class="n">cod_actor</span><small>PK</small></th><th class=""><span class="n">nombre</span></th></tr></thead><tbody><tr><td>1</td><td>Robert Downey Jr.</td></tr><tr><td>2</td><td>Chris Evans</td></tr><tr><td>3</td><td>Scarlett Johansson</td></tr></tbody></table></div><div class="rt-wrap"><table class="rt"><caption>Peliculas</caption><thead><tr><th class="pk"><span class="n">cod_peli</span><small>PK</small></th><th class=""><span class="n">título</span></th><th class=""><span class="n">año</span></th></tr></thead><tbody><tr><td>P1</td><td>Iron Man</td><td>2008</td></tr><tr><td>P2</td><td>Los Vengadores</td><td>2012</td></tr></tbody></table></div></div>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Participa</caption><thead><tr><th class="pk"><span class="n">cod_actor</span><small>PK,FK</small></th><th class="pk"><span class="n">cod_peli</span><small>PK,FK</small></th><th class=""><span class="n">personaje</span></th></tr></thead><tbody><tr><td>1</td><td>P1</td><td>Tony Stark</td></tr><tr><td>1</td><td>P2</td><td>Tony Stark</td></tr><tr><td>2</td><td>P2</td><td>Capitán América</td></tr><tr><td>3</td><td>P2</td><td>Viuda Negra</td></tr></tbody></table></div></div>
+    </div></div>
+    <h3 class="caso"><span class="n">1.4</span>Cuando la pareja se puede repetir: la fecha entra en la clave</h3>
+    <div class="enun"><span class="lbl">Enunciado</span>Un cliente compra productos, y guardamos <strong>la fecha</strong> de cada compra. Un mismo cliente puede comprar el mismo producto <strong>otro día</strong>.</div>
+    <div class="paso"><div class="paso-n">1</div><div class="paso-body"><p class="paso-t">El problema</p>
+    <p>Si la PK fuera solo <code class="inline">(cod_cliente, cod_producto)</code>, Ana no podría comprar café dos días distintos: la pareja se repetiría. Hay que <strong>añadir algo a la clave</strong> que distinga una compra de otra: la fecha.</p>
+    </div></div>
+    <div class="paso"><div class="paso-n">2</div><div class="paso-body"><p class="paso-t">Tabla</p>
+    <div class="notacion">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="ent">Compras</span>: (<span class="attr">cod_cliente (FK:Clientes)</span>, <span class="attr">cod_producto (FK:Productos)</span>, <span class="attr">fecha</span>, <span class="attr">unidades</span>, <span class="attr">(PK cod_cliente, cod_producto, fecha)</span>)</code></pre>
+    </div>
+    </div></div>
+    <div class="paso"><div class="paso-n">3</div><div class="paso-body"><p class="paso-t">Datos</p>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Compras</caption><thead><tr><th class="pk"><span class="n">cod_cliente</span><small>PK,FK</small></th><th class="pk"><span class="n">cod_producto</span><small>PK,FK</small></th><th class="pk"><span class="n">fecha</span><small>PK</small></th><th class=""><span class="n">unidades</span></th></tr></thead><tbody><tr><td>1</td><td>CAFE</td><td>2025-03-01</td><td>2</td></tr><tr><td>1</td><td>CAFE</td><td>2025-03-02</td><td>1</td></tr><tr><td>1</td><td>TE</td><td>2025-03-02</td><td>3</td></tr><tr><td>2</td><td>CAFE</td><td>2025-03-01</td><td>1</td></tr></tbody></table></div></div>
+    <p>Ana (cliente 1) compró café los días 1 y 2: <code class="inline">cod_cliente</code> y <code class="inline">cod_producto</code> se repiten, pero con <strong>otra fecha</strong>, así que la clave completa no se repite.</p>
+    </div></div>
+    <div class="callout">
+      <div class="callout-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg> Regla práctica</div>
+      <p>Pregúntate siempre: <em>&iquest;la misma pareja puede darse dos veces?</em> Si <strong>no</strong>, la PK son las dos claves. Si <strong>sí</strong>, añade el dato que distingue una vez de otra (fecha, nº de línea&hellip;).</p>
+    </div>
+    <details class="tarea"><summary>Hazlo tú &middot; Libros y autores</summary><div class="tarea-body">
+    <p>Un libro lo escriben uno o varios autores, y un autor puede escribir varios libros. Dibuja el E/R, escribe las tablas con PK y FK, y rellénalas con 3 libros y 2 autores (alguno de los libros con dos autores).</p>
+    <div class="notacion">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="ent">Libros</span>: (<span class="attr">cod_libro (PK)</span>, <span class="attr">título</span>)
+<span class="ent">Autores</span>: (<span class="attr">cod_autor (PK)</span>, <span class="attr">nombre</span>)
+<span class="ent">Escribe</span>: (<span class="attr">cod_libro (FK:Libros)</span>, <span class="attr">cod_autor (FK:Autores)</span>, <span class="attr">(PK cod_libro, cod_autor)</span>)</code></pre>
+    </div>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Libros</caption><thead><tr><th class="pk"><span class="n">cod_libro</span><small>PK</small></th><th class=""><span class="n">título</span></th></tr></thead><tbody><tr><td>1</td><td>El Quijote</td></tr><tr><td>2</td><td>Rayuela</td></tr><tr><td>3</td><td>Cuentos juntos</td></tr></tbody></table></div><div class="rt-wrap"><table class="rt"><caption>Autores</caption><thead><tr><th class="pk"><span class="n">cod_autor</span><small>PK</small></th><th class=""><span class="n">nombre</span></th></tr></thead><tbody><tr><td>10</td><td>Cervantes</td></tr><tr><td>11</td><td>Cortázar</td></tr></tbody></table></div><div class="rt-wrap"><table class="rt"><caption>Escribe</caption><thead><tr><th class="pk"><span class="n">cod_libro</span><small>PK,FK</small></th><th class="pk"><span class="n">cod_autor</span><small>PK,FK</small></th></tr></thead><tbody><tr><td>1</td><td>10</td></tr><tr><td>2</td><td>11</td></tr><tr><td>3</td><td>10</td></tr><tr><td>3</td><td>11</td></tr></tbody></table></div></div>
+    <p>Es N:M (un libro con varios autores, un autor con varios libros): tabla nueva <code class="inline">Escribe</code> con las dos FK; la PK es la pareja. Fíjate en el libro 3, con dos autores.</p>
+    </div></details>
+
+  </section>
+
+  <section class="tema" id="1n">
+    <span class="section-num">04</span>
+    <h2 class="section-title">Relaciones 1:N</h2>
+    <p>Aquí hay <strong>dos soluciones</strong>, y la que toca depende de una sola cosa: el <strong>mínimo del lado «uno»</strong>.</p>
+    <table class="tabla-cardinalidad">
+      <thead>
+      <tr><th>Mínimo del lado «uno»</th><th>Qué significa</th><th>Regla</th></tr>
+      </thead>
+      <tbody>
+      <tr><td><strong>(1,1)</strong></td><td>Todo elemento del lado N tiene siempre «padre»</td><td><strong>Propagar la clave</strong>: la PK del lado «uno» se copia como FK en la tabla del lado N</td></tr>
+      <tr><td><strong>(0,1)</strong></td><td>Hay elementos del lado N que no tienen «padre»</td><td><strong>Tabla nueva</strong> con las dos claves; su PK es la del lado N</td></tr>
+      </tbody>
+    </table>
+    <div class="callout">
+      <div class="callout-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg> Un truco para no equivocarte de lado</div>
+      <p>La clave ajena va <strong>siempre en la tabla del lado N</strong> (el «muchos»). Piensa en una celda: un pedido puede apuntar a <em>un</em> cliente (cabe en una celda), pero un cliente no puede guardar «sus pedidos» en una celda (son muchos).</p>
+    </div>
+    <h3 class="caso"><span class="n">2.1</span>Clientes y pedidos (propagar la clave)</h3>
+    <div class="enun"><span class="lbl">Enunciado</span>Un cliente hace varios pedidos. Cada pedido es de un único cliente.</div>
+    <div class="paso"><div class="paso-n">1</div><div class="paso-body"><p class="paso-t">Dibujamos</p>
+    <div class="diagram">
+      <svg viewBox="0 0 600 150" font-family="IBM Plex Sans, sans-serif">
+        <line x1="100" y1="85" x2="54" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="140" y1="85" x2="186" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="460" y1="85" x2="414" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="500" y1="85" x2="546" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="180" y1="108" x2="234" y2="108" stroke="var(--ink)" stroke-width="1.5"/>
+        <line x1="366" y1="108" x2="420" y2="108" stroke="var(--ink)" stroke-width="1.5"/>
+        <rect x="60" y="85" width="120" height="46" rx="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="120" y="113" text-anchor="middle" font-size="14"  fill="var(--ink)">Cliente</text>
+        <rect x="420" y="85" width="120" height="46" rx="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="480" y="113" text-anchor="middle" font-size="14"  fill="var(--ink)">Pedido</text>
+        <polygon points="234,108 300,76 366,108 300,140" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="300" y="112" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ink)">Realiza</text>
+        <text x="204" y="100" text-anchor="middle" font-size="13" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace">(1,1)</text>
+        <text x="396" y="100" text-anchor="middle" font-size="13" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace">(0,N)</text>
+        <ellipse cx="54" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="54" y="38" text-anchor="middle" font-size="12" fill="var(--ink)" style="text-decoration:underline;">cod_cliente</text>
+        <ellipse cx="186" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="186" y="38" text-anchor="middle" font-size="12" fill="var(--ink)">nombre</text>
+        <ellipse cx="414" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="414" y="38" text-anchor="middle" font-size="12" fill="var(--ink)" style="text-decoration:underline;">num_pedido</text>
+        <ellipse cx="546" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="546" y="38" text-anchor="middle" font-size="12" fill="var(--ink)">fecha</text>
+      </svg>
+    </div>
+    </div></div>
+    <div class="paso"><div class="paso-n">2</div><div class="paso-body"><p class="paso-t">Preguntamos por cada lado</p>
+    <ul>
+      <li>Fijo un <strong>pedido</strong>: &iquest;de cuántos clientes es? De 1, siempre &rarr; <code class="inline">(1,1)</code> junto a Cliente.</li>
+      <li>Fijo un <strong>cliente</strong>: &iquest;cuántos pedidos tiene? De 0 a muchos &rarr; <code class="inline">(0,N)</code> junto a Pedido.</li>
+    </ul>
+    </div></div>
+    <div class="paso"><div class="paso-n">3</div><div class="paso-body"><p class="paso-t">&iquest;Qué regla toca?</p>
+    <p>Mínimo del lado «uno» (Cliente) = 1 &rarr; <strong>propagar la clave</strong>: copiamos <code class="inline">cod_cliente</code> a la tabla <code class="inline">Pedidos</code>, que es la del lado N. No hay tabla para la relación.</p>
+    </div></div>
+    <div class="paso"><div class="paso-n">4</div><div class="paso-body"><p class="paso-t">Escribimos las tablas</p>
+    <div class="notacion">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="ent">Clientes</span>: (<span class="attr">cod_cliente (PK)</span>, <span class="attr">nombre</span>)
+<span class="ent">Pedidos</span>: (<span class="attr">num_pedido (PK)</span>, <span class="attr">fecha</span>, <span class="attr">cod_cliente (FK:Clientes)</span>)</code></pre>
+    </div>
+    </div></div>
+    <div class="paso"><div class="paso-n">5</div><div class="paso-body"><p class="paso-t">Rellenamos con datos</p>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Clientes</caption><thead><tr><th class="pk"><span class="n">cod_cliente</span><small>PK</small></th><th class=""><span class="n">nombre</span></th></tr></thead><tbody><tr><td>1</td><td>Ana</td></tr><tr><td>2</td><td>Luis</td></tr><tr><td>3</td><td>Marta</td></tr></tbody></table></div><div class="rt-wrap"><table class="rt"><caption>Pedidos</caption><thead><tr><th class="pk"><span class="n">num_pedido</span><small>PK</small></th><th class=""><span class="n">fecha</span></th><th class="fk"><span class="n">cod_cliente</span><small>FK</small></th></tr></thead><tbody><tr><td>P1</td><td>2025-01-10</td><td>1</td></tr><tr><td>P2</td><td>2025-01-12</td><td>1</td></tr><tr><td>P3</td><td>2025-01-15</td><td>3</td></tr></tbody></table></div></div>
+    <p>Ana (1) tiene dos pedidos: <code class="inline">cod_cliente = 1</code> aparece en dos filas de <code class="inline">Pedidos</code>. Luis no ha pedido nada todavía (0 pedidos) y simplemente no aparece.</p>
+    </div></div>
+    <table class="tabla-cardinalidad minitabla">
+      <thead>
+      <tr><th>Compruébalo</th><th>Respuesta</th></tr>
+      </thead>
+      <tbody>
+      <tr><td>&iquest;Puede un pedido ser de dos clientes?</td><td><strong>No.</strong> <code class="inline">cod_cliente</code> es una sola celda: solo cabe un valor.</td></tr>
+      <tr><td>&iquest;Puede un cliente tener dos pedidos?</td><td><strong>Sí.</strong> El mismo <code class="inline">cod_cliente</code> puede repetirse en varias filas de <code class="inline">Pedidos</code>.</td></tr>
+      <tr><td>&iquest;Puede haber un pedido del cliente 9?</td><td><strong>No.</strong> El cliente 9 no existe en <code class="inline">Clientes</code>.</td></tr>
+      </tbody>
+    </table>
+    <div class="callout">
+      <div class="callout-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg> &iquest;Y si pongo la clave ajena al otro lado?</div>
+      <p>Prueba a escribir <code class="inline">Clientes (cod_cliente, nombre, num_pedido)</code>: Ana tendría <strong>dos</strong> pedidos, y habría que meter «P1 y P2» en una sola celda, o repetir la fila de Ana. Ninguna de las dos cosas es válida. Por eso la FK va en el lado N.</p>
+    </div>
+    <h3 class="caso"><span class="n">2.2</span>Equipos y jugadores</h3>
+    <div class="enun"><span class="lbl">Enunciado</span>Cada jugador pertenece a un único equipo, y un equipo tiene al menos un jugador.</div>
+    <div class="paso"><div class="paso-n">1</div><div class="paso-body"><p class="paso-t">Dibujamos y preguntamos</p>
+    <div class="diagram">
+      <svg viewBox="0 0 600 215" font-family="IBM Plex Sans, sans-serif">
+        <line x1="100" y1="85" x2="54" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="140" y1="85" x2="186" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="460" y1="85" x2="414" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="500" y1="85" x2="546" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="460" y1="131" x2="414" y2="165" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="180" y1="108" x2="234" y2="108" stroke="var(--ink)" stroke-width="1.5"/>
+        <line x1="366" y1="108" x2="420" y2="108" stroke="var(--ink)" stroke-width="1.5"/>
+        <rect x="60" y="85" width="120" height="46" rx="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="120" y="113" text-anchor="middle" font-size="14"  fill="var(--ink)">Equipo</text>
+        <rect x="420" y="85" width="120" height="46" rx="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="480" y="113" text-anchor="middle" font-size="14"  fill="var(--ink)">Jugador</text>
+        <polygon points="234,108 300,76 366,108 300,140" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="300" y="112" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ink)">Ficha</text>
+        <text x="204" y="100" text-anchor="middle" font-size="13" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace">(1,1)</text>
+        <text x="396" y="100" text-anchor="middle" font-size="13" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace">(1,N)</text>
+        <ellipse cx="54" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="54" y="38" text-anchor="middle" font-size="12" fill="var(--ink)" style="text-decoration:underline;">cod_equipo</text>
+        <ellipse cx="186" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="186" y="38" text-anchor="middle" font-size="12" fill="var(--ink)">nombre</text>
+        <ellipse cx="414" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="414" y="38" text-anchor="middle" font-size="12" fill="var(--ink)" style="text-decoration:underline;">cod_jugador</text>
+        <ellipse cx="546" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="546" y="38" text-anchor="middle" font-size="12" fill="var(--ink)">nombre</text>
+        <ellipse cx="414" cy="184" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="414" y="188" text-anchor="middle" font-size="12" fill="var(--ink)">dorsal</text>
+      </svg>
+    </div>
+    <p>Un jugador está en <code class="inline">(1,1)</code> equipo; un equipo tiene <code class="inline">(1,N)</code> jugadores. Mínimo 1 del lado «uno» &rarr; propagar.</p>
+    </div></div>
+    <div class="paso"><div class="paso-n">2</div><div class="paso-body"><p class="paso-t">Tablas y datos</p>
+    <div class="notacion">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="ent">Equipos</span>: (<span class="attr">cod_equipo (PK)</span>, <span class="attr">nombre</span>)
+<span class="ent">Jugadores</span>: (<span class="attr">cod_jugador (PK)</span>, <span class="attr">nombre</span>, <span class="attr">dorsal</span>, <span class="attr">cod_equipo (FK:Equipos)</span>)</code></pre>
+    </div>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Equipos</caption><thead><tr><th class="pk"><span class="n">cod_equipo</span><small>PK</small></th><th class=""><span class="n">nombre</span></th></tr></thead><tbody><tr><td>RMA</td><td>Real Madrid</td></tr><tr><td>FCB</td><td>FC Barcelona</td></tr><tr><td>ATH</td><td>Athletic</td></tr></tbody></table></div><div class="rt-wrap"><table class="rt"><caption>Jugadores</caption><thead><tr><th class="pk"><span class="n">cod_jugador</span><small>PK</small></th><th class=""><span class="n">nombre</span></th><th class=""><span class="n">dorsal</span></th><th class="fk"><span class="n">cod_equipo</span><small>FK</small></th></tr></thead><tbody><tr><td>1</td><td>Carvajal</td><td>2</td><td>RMA</td></tr><tr><td>2</td><td>Vinicius</td><td>7</td><td>RMA</td></tr><tr><td>3</td><td>Lamine</td><td>19</td><td>FCB</td></tr><tr><td>4</td><td>Williams</td><td>11</td><td>ATH</td></tr></tbody></table></div></div>
+    </div></div>
+    <h3 class="caso"><span class="n">2.3</span>Con un dato de la relación: la fecha de incorporación</h3>
+    <div class="enun"><span class="lbl">Enunciado</span>Un empleado trabaja en un único departamento y de cada empleado queremos saber <strong>desde cuándo</strong> está en él.</div>
+    <div class="paso"><div class="paso-n">1</div><div class="paso-body"><p class="paso-t">Dibujamos</p>
+    <div class="diagram">
+      <svg viewBox="0 0 600 215" font-family="IBM Plex Sans, sans-serif">
+        <line x1="100" y1="85" x2="54" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="140" y1="85" x2="186" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="460" y1="85" x2="414" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="500" y1="85" x2="546" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="300" y1="140" x2="300" y2="170" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="180" y1="108" x2="234" y2="108" stroke="var(--ink)" stroke-width="1.5"/>
+        <line x1="366" y1="108" x2="420" y2="108" stroke="var(--ink)" stroke-width="1.5"/>
+        <rect x="60" y="85" width="120" height="46" rx="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="120" y="113" text-anchor="middle" font-size="14"  fill="var(--ink)">Departamento</text>
+        <rect x="420" y="85" width="120" height="46" rx="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="480" y="113" text-anchor="middle" font-size="14"  fill="var(--ink)">Empleado</text>
+        <polygon points="234,108 300,76 366,108 300,140" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="300" y="112" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">Trabaja_en</text>
+        <text x="204" y="100" text-anchor="middle" font-size="13" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace">(1,1)</text>
+        <text x="396" y="100" text-anchor="middle" font-size="13" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace">(1,N)</text>
+        <ellipse cx="54" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="54" y="38" text-anchor="middle" font-size="12" fill="var(--ink)" style="text-decoration:underline;">cod_dep</text>
+        <ellipse cx="186" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="186" y="38" text-anchor="middle" font-size="12" fill="var(--ink)">nombre</text>
+        <ellipse cx="414" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="414" y="38" text-anchor="middle" font-size="12" fill="var(--ink)" style="text-decoration:underline;">cod_emp</text>
+        <ellipse cx="546" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="546" y="38" text-anchor="middle" font-size="12" fill="var(--ink)">nombre</text>
+        <ellipse cx="300" cy="184" rx="48" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="300" y="188" text-anchor="middle" font-size="12" fill="var(--ink)">fecha_incorp.</text>
+      </svg>
+    </div>
+    </div></div>
+    <div class="paso"><div class="paso-n">2</div><div class="paso-body"><p class="paso-t">Regla</p>
+    <p>Mínimo del lado «uno» = 1 &rarr; propagar. Y el atributo de la relación <strong>no se pierde</strong>: pasa a la tabla del lado N como una columna más (cada empleado tiene la suya).</p>
+    </div></div>
+    <div class="paso"><div class="paso-n">3</div><div class="paso-body"><p class="paso-t">Tablas y datos</p>
+    <div class="notacion">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="ent">Departamentos</span>: (<span class="attr">cod_dep (PK)</span>, <span class="attr">nombre</span>)
+<span class="ent">Empleados</span>: (<span class="attr">cod_emp (PK)</span>, <span class="attr">nombre</span>, <span class="attr">fecha_incorp</span>, <span class="attr">cod_dep (FK:Departamentos)</span>)</code></pre>
+    </div>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Departamentos</caption><thead><tr><th class="pk"><span class="n">cod_dep</span><small>PK</small></th><th class=""><span class="n">nombre</span></th></tr></thead><tbody><tr><td>10</td><td>Ventas</td></tr><tr><td>20</td><td>Informática</td></tr></tbody></table></div><div class="rt-wrap"><table class="rt"><caption>Empleados</caption><thead><tr><th class="pk"><span class="n">cod_emp</span><small>PK</small></th><th class=""><span class="n">nombre</span></th><th class=""><span class="n">fecha_incorp</span></th><th class="fk"><span class="n">cod_dep</span><small>FK</small></th></tr></thead><tbody><tr><td>1</td><td>Daniel</td><td>2020-02-01</td><td>10</td></tr><tr><td>2</td><td>Gabriela</td><td>2019-09-15</td><td>20</td></tr><tr><td>3</td><td>Aroa</td><td>2023-01-09</td><td>10</td></tr><tr><td>4</td><td>Elia</td><td>2024-06-03</td><td>20</td></tr></tbody></table></div></div>
+    </div></div>
+    <h3 class="caso"><span class="n">2.4</span>Cuando el «padre» es opcional: tabla nueva</h3>
+    <div class="enun"><span class="lbl">Enunciado</span>Una biblioteca presta libros a socios. Un socio puede tener varios libros prestados, pero un libro solo está prestado a <strong>un socio a la vez</strong> y <strong>casi siempre está en la estantería</strong>. De cada préstamo se guarda la fecha.</div>
+    <div class="paso"><div class="paso-n">1</div><div class="paso-body"><p class="paso-t">Dibujamos y preguntamos</p>
+    <div class="diagram">
+      <svg viewBox="0 0 600 215" font-family="IBM Plex Sans, sans-serif">
+        <line x1="100" y1="85" x2="54" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="140" y1="85" x2="186" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="460" y1="85" x2="414" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="500" y1="85" x2="546" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="300" y1="140" x2="300" y2="170" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="180" y1="108" x2="234" y2="108" stroke="var(--ink)" stroke-width="1.5"/>
+        <line x1="366" y1="108" x2="420" y2="108" stroke="var(--ink)" stroke-width="1.5"/>
+        <rect x="60" y="85" width="120" height="46" rx="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="120" y="113" text-anchor="middle" font-size="14"  fill="var(--ink)">Socio</text>
+        <rect x="420" y="85" width="120" height="46" rx="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="480" y="113" text-anchor="middle" font-size="14"  fill="var(--ink)">Libro</text>
+        <polygon points="234,108 300,76 366,108 300,140" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="300" y="112" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ink)">Presta</text>
+        <text x="204" y="100" text-anchor="middle" font-size="13" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace">(0,1)</text>
+        <text x="396" y="100" text-anchor="middle" font-size="13" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace">(0,N)</text>
+        <ellipse cx="54" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="54" y="38" text-anchor="middle" font-size="12" fill="var(--ink)" style="text-decoration:underline;">cod_socio</text>
+        <ellipse cx="186" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="186" y="38" text-anchor="middle" font-size="12" fill="var(--ink)">nombre</text>
+        <ellipse cx="414" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="414" y="38" text-anchor="middle" font-size="12" fill="var(--ink)" style="text-decoration:underline;">cod_libro</text>
+        <ellipse cx="546" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="546" y="38" text-anchor="middle" font-size="12" fill="var(--ink)">título</text>
+        <ellipse cx="300" cy="184" rx="48" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="300" y="188" text-anchor="middle" font-size="12" fill="var(--ink)">fecha</text>
+      </svg>
+    </div>
+    <ul>
+      <li>Fijo un <strong>libro</strong>: &iquest;a cuántos socios está prestado? A 0 o a 1 &rarr; <code class="inline">(0,1)</code> junto a Socio.</li>
+      <li>Fijo un <strong>socio</strong>: &iquest;cuántos libros tiene? 0 o muchos &rarr; <code class="inline">(0,N)</code> junto a Libro.</li>
+    </ul>
+    </div></div>
+    <div class="paso"><div class="paso-n">2</div><div class="paso-body"><p class="paso-t">&iquest;Qué regla toca?</p>
+    <p>Es 1:N, pero el mínimo del lado «uno» es <strong>0</strong>: hay libros sin socio. Si propagáramos <code class="inline">cod_socio</code> a <code class="inline">Libros</code>, casi todo sería <code class="inline">NULL</code>. Mejor una <strong>tabla nueva</strong>, <code class="inline">Prestamos</code>, solo con los libros que <em>sí</em> están prestados. Su PK es la clave del lado N: <code class="inline">cod_libro</code> (un libro solo está prestado una vez).</p>
+    </div></div>
+    <div class="paso"><div class="paso-n">3</div><div class="paso-body"><p class="paso-t">Tablas y datos</p>
+    <div class="notacion">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="ent">Socios</span>: (<span class="attr">cod_socio (PK)</span>, <span class="attr">nombre</span>)
+<span class="ent">Libros</span>: (<span class="attr">cod_libro (PK)</span>, <span class="attr">título</span>)
+<span class="ent">Prestamos</span>: (<span class="attr">cod_libro (FK:Libros) (PK)</span>, <span class="attr">cod_socio (FK:Socios)</span>, <span class="attr">fecha</span>)</code></pre>
+    </div>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Socios</caption><thead><tr><th class="pk"><span class="n">cod_socio</span><small>PK</small></th><th class=""><span class="n">nombre</span></th></tr></thead><tbody><tr><td>1</td><td>Ana</td></tr><tr><td>2</td><td>Luis</td></tr><tr><td>3</td><td>Marta</td></tr></tbody></table></div><div class="rt-wrap"><table class="rt"><caption>Libros</caption><thead><tr><th class="pk"><span class="n">cod_libro</span><small>PK</small></th><th class=""><span class="n">título</span></th></tr></thead><tbody><tr><td>L1</td><td>El Quijote</td></tr><tr><td>L2</td><td>Rayuela</td></tr><tr><td>L3</td><td>1984</td></tr><tr><td>L4</td><td>Dune</td></tr></tbody></table></div><div class="rt-wrap"><table class="rt"><caption>Prestamos</caption><thead><tr><th class="pk"><span class="n">cod_libro</span><small>PK,FK</small></th><th class="fk"><span class="n">cod_socio</span><small>FK</small></th><th class=""><span class="n">fecha</span></th></tr></thead><tbody><tr><td>L1</td><td>1</td><td>2025-02-01</td></tr><tr><td>L3</td><td>1</td><td>2025-02-03</td></tr><tr><td>L4</td><td>3</td><td>2025-02-10</td></tr></tbody></table></div></div>
+    <p>Ana tiene prestados L1 y L3 (<code class="inline">cod_socio = 1</code> repetido); Marta, L4. Los libros L2 y Luis no aparecen: no hay préstamo. Y <code class="inline">cod_libro</code> es la PK porque ningún libro puede aparecer dos veces.</p>
+    </div></div>
+    <div class="paso"><div class="paso-n">4</div><div class="paso-body"><p class="paso-t">Comparamos con la otra solución</p>
+    <p>Si hubiéramos propagado, así quedaría <code class="inline">Libros</code>, con la FK dentro:</p>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Libros (si propagamos)</caption><thead><tr><th class="pk"><span class="n">cod_libro</span><small>PK</small></th><th class=""><span class="n">título</span></th><th class="fk"><span class="n">cod_socio</span><small>FK</small></th><th class=""><span class="n">fecha_prest.</span></th></tr></thead><tbody><tr><td>L1</td><td>El Quijote</td><td>1</td><td>2025-02-01</td></tr><tr><td>L2</td><td>Rayuela</td><td class="null">NULL</td><td class="null">NULL</td></tr><tr><td>L3</td><td>1984</td><td>1</td><td>2025-02-03</td></tr><tr><td>L4</td><td>Dune</td><td>3</td><td>2025-02-10</td></tr></tbody></table></div></div>
+    <p>Con 4 libros ya sobra un NULL; con 5.000 libros en una biblioteca real, casi toda la columna sería NULL. Eso es lo que evita la tabla nueva.</p>
+    </div></div>
+    <h3 class="caso"><span class="n">2.5</span>Mini-test: &iquest;propago o hago tabla?</h3>
+    <p>Para cada caso, mira el mínimo del lado «uno» y decide. Primero piénsalo; las respuestas están debajo.</p>
+    <ul>
+      <li><strong>a)</strong> Cada alumno pertenece a un grupo; no existe un alumno sin grupo.</li>
+      <li><strong>b)</strong> Un empleado puede estar asignado a un proyecto, pero muchos empleados no están asignados a ninguno.</li>
+      <li><strong>c)</strong> Cada factura es de un cliente, siempre.</li>
+      <li><strong>d)</strong> Un coche puede tener un propietario registrado, pero hay coches en el concesionario que aún no tienen.</li>
+    </ul>
+    <details class="tarea"><summary>Ver respuestas del mini-test</summary><div class="tarea-body">
+    <p>Respuestas:</p>
+    <table class="tabla-cardinalidad minitabla">
+      <thead>
+      <tr><th>Caso</th><th>Mínimo del lado «uno»</th><th>Regla</th></tr>
+      </thead>
+      <tbody>
+      <tr><td>a) Alumno &ndash; Grupo</td><td>(1,1): todo alumno tiene grupo</td><td><strong>Propagar</strong>: <code class="inline">cod_grupo</code> como FK en <code class="inline">Alumnos</code></td></tr>
+      <tr><td>b) Empleado &ndash; Proyecto</td><td>(0,1): hay empleados sin proyecto</td><td><strong>Tabla nueva</strong> <code class="inline">Asignacion (cod_emp PK/FK, cod_proy FK)</code></td></tr>
+      <tr><td>c) Factura &ndash; Cliente</td><td>(1,1): toda factura tiene cliente</td><td><strong>Propagar</strong>: <code class="inline">cod_cliente</code> como FK en <code class="inline">Facturas</code></td></tr>
+      <tr><td>d) Coche &ndash; Propietario</td><td>(0,1): coches sin propietario</td><td><strong>Tabla nueva</strong> <code class="inline">Propiedad (matrícula PK/FK, dni FK)</code></td></tr>
+      </tbody>
+    </table>
+    </div></details>
+    <details class="tarea"><summary>Hazlo tú &middot; Ciudades y habitantes</summary><div class="tarea-body">
+    <p>Cada persona vive en una única ciudad (obligatorio), y una ciudad tiene muchos habitantes (o ninguno). Dibuja el E/R con las cardinalidades, decide la regla y escribe las dos tablas con 4 personas.</p>
+    <div class="notacion">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="ent">Ciudades</span>: (<span class="attr">cod_ciudad (PK)</span>, <span class="attr">nombre</span>)
+<span class="ent">Personas</span>: (<span class="attr">dni (PK)</span>, <span class="attr">nombre</span>, <span class="attr">cod_ciudad (FK:Ciudades)</span>)</code></pre>
+    </div>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Ciudades</caption><thead><tr><th class="pk"><span class="n">cod_ciudad</span><small>PK</small></th><th class=""><span class="n">nombre</span></th></tr></thead><tbody><tr><td>MAD</td><td>Madrid</td></tr><tr><td>ZGZ</td><td>Zaragoza</td></tr></tbody></table></div><div class="rt-wrap"><table class="rt"><caption>Personas</caption><thead><tr><th class="pk"><span class="n">dni</span><small>PK</small></th><th class=""><span class="n">nombre</span></th><th class="fk"><span class="n">cod_ciudad</span><small>FK</small></th></tr></thead><tbody><tr><td>11A</td><td>Ana</td><td>MAD</td></tr><tr><td>22B</td><td>Luis</td><td>ZGZ</td></tr><tr><td>33C</td><td>Marta</td><td>MAD</td></tr><tr><td>44D</td><td>Pablo</td><td>MAD</td></tr></tbody></table></div></div>
+    <p>Ciudad <code class="inline">(1,1)</code> &ndash; Persona <code class="inline">(0,N)</code>: toda persona vive en una ciudad &rarr; propagar. La ciudad de Madrid tiene tres personas (el <code class="inline">MAD</code> se repite); Zaragoza, una.</p>
+    </div></details>
+
+  </section>
+
+  <section class="tema" id="11">
+    <span class="section-num">05</span>
+    <h2 class="section-title">Relaciones 1:1</h2>
+    <p>Una relación 1:1 es como una 1:N donde el «muchos» es «uno». Hay <strong>tres casos</strong>, según cuántos lados son obligatorios:</p>
+    <table class="tabla-cardinalidad">
+      <thead>
+      <tr><th>Caso</th><th>Cardinalidades</th><th>Qué hacemos</th></tr>
+      </thead>
+      <tbody>
+      <tr><td>Los dos obligatorios</td><td class="formula">(1,1) &ndash; (1,1)</td><td>Una sola tabla, o dos con una FK <strong>única (U)</strong></td></tr>
+      <tr><td>Uno obligatorio y otro no</td><td class="formula">(1,1) &ndash; (0,1)</td><td>Dos tablas; la clave del obligatorio va al opcional como FK <strong>única (U)</strong></td></tr>
+      <tr><td>Ninguno obligatorio</td><td class="formula">(0,1) &ndash; (0,1)</td><td>Dos tablas y una <strong>tabla nueva</strong>: una FK es la PK y la otra es única (U)</td></tr>
+      </tbody>
+    </table>
+    <div class="callout">
+      <div class="callout-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg> La clave de un 1:1 siempre es «única»</div>
+      <p>En un 1:1 la clave ajena debe llevar <code class="inline">(U)</code>: si pudiera repetirse, un mismo registro tendría varios «gemelos» y ya no sería 1 a 1.</p>
+    </div>
+    <h3 class="caso"><span class="n">3.1</span>País y capital: los dos obligatorios</h3>
+    <div class="enun"><span class="lbl">Enunciado</span>Cada país tiene exactamente una capital y cada capital es de un único país.</div>
+    <div class="paso"><div class="paso-n">1</div><div class="paso-body"><p class="paso-t">Dibujamos</p>
+    <div class="diagram">
+      <svg viewBox="0 0 600 215" font-family="IBM Plex Sans, sans-serif">
+        <line x1="100" y1="85" x2="54" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="140" y1="85" x2="186" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="460" y1="85" x2="414" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="500" y1="85" x2="546" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="460" y1="131" x2="414" y2="165" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="180" y1="108" x2="234" y2="108" stroke="var(--ink)" stroke-width="1.5"/>
+        <line x1="366" y1="108" x2="420" y2="108" stroke="var(--ink)" stroke-width="1.5"/>
+        <rect x="60" y="85" width="120" height="46" rx="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="120" y="113" text-anchor="middle" font-size="14"  fill="var(--ink)">País</text>
+        <rect x="420" y="85" width="120" height="46" rx="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="480" y="113" text-anchor="middle" font-size="14"  fill="var(--ink)">Capital</text>
+        <polygon points="234,108 300,76 366,108 300,140" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="300" y="112" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ink)">Tiene</text>
+        <text x="204" y="100" text-anchor="middle" font-size="13" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace">(1,1)</text>
+        <text x="396" y="100" text-anchor="middle" font-size="13" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace">(1,1)</text>
+        <ellipse cx="54" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="54" y="38" text-anchor="middle" font-size="12" fill="var(--ink)" style="text-decoration:underline;">cod_pais</text>
+        <ellipse cx="186" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="186" y="38" text-anchor="middle" font-size="12" fill="var(--ink)">nombre</text>
+        <ellipse cx="414" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="414" y="38" text-anchor="middle" font-size="12" fill="var(--ink)" style="text-decoration:underline;">cod_capital</text>
+        <ellipse cx="546" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="546" y="38" text-anchor="middle" font-size="12" fill="var(--ink)">nombre</text>
+        <ellipse cx="414" cy="184" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="414" y="188" text-anchor="middle" font-size="12" fill="var(--ink)">habitantes</text>
+      </svg>
+    </div>
+    </div></div>
+    <div class="paso"><div class="paso-n">2</div><div class="paso-body"><p class="paso-t">Dos formas válidas</p>
+    <p><strong>Opción A &middot; una sola tabla.</strong> Como cada país tiene una y solo una capital, la capital es en el fondo un dato más del país:</p>
+    <div class="notacion">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="ent">Paises</span>: (<span class="attr">cod_pais (PK)</span>, <span class="attr">nombre</span>, <span class="attr">capital</span>, <span class="attr">habitantes_capital</span>)</code></pre>
+    </div>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Paises</caption><thead><tr><th class="pk"><span class="n">cod_pais</span><small>PK</small></th><th class=""><span class="n">nombre</span></th><th class=""><span class="n">capital</span></th><th class=""><span class="n">habitantes_capital</span></th></tr></thead><tbody><tr><td>ES</td><td>España</td><td>Madrid</td><td>3300000</td></tr><tr><td>FR</td><td>Francia</td><td>París</td><td>2100000</td></tr><tr><td>PT</td><td>Portugal</td><td>Lisboa</td><td>545000</td></tr></tbody></table></div></div>
+    <p><strong>Opción B &middot; dos tablas</strong> (útil si las capitales tienen muchos datos propios). La clave de una pasa a la otra como FK <strong>única</strong>:</p>
+    <div class="notacion">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="ent">Paises</span>: (<span class="attr">cod_pais (PK)</span>, <span class="attr">nombre</span>)
+<span class="ent">Capitales</span>: (<span class="attr">cod_capital (PK)</span>, <span class="attr">nombre</span>, <span class="attr">habitantes</span>, <span class="attr">cod_pais (FK:Paises) (U)</span>)</code></pre>
+    </div>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Paises</caption><thead><tr><th class="pk"><span class="n">cod_pais</span><small>PK</small></th><th class=""><span class="n">nombre</span></th></tr></thead><tbody><tr><td>ES</td><td>España</td></tr><tr><td>FR</td><td>Francia</td></tr><tr><td>PT</td><td>Portugal</td></tr></tbody></table></div><div class="rt-wrap"><table class="rt"><caption>Capitales</caption><thead><tr><th class="pk"><span class="n">cod_capital</span><small>PK</small></th><th class=""><span class="n">nombre</span></th><th class=""><span class="n">habitantes</span></th><th class="fk"><span class="n">cod_pais</span><small>FK,U</small></th></tr></thead><tbody><tr><td>1</td><td>Madrid</td><td>3300000</td><td>ES</td></tr><tr><td>2</td><td>París</td><td>2100000</td><td>FR</td></tr><tr><td>3</td><td>Lisboa</td><td>545000</td><td>PT</td></tr></tbody></table></div></div>
+    </div></div>
+    <div class="paso"><div class="paso-n">3</div><div class="paso-body"><p class="paso-t">Comprobamos</p>
+    <p>&iquest;Puede haber dos capitales con <code class="inline">cod_pais = ES</code>? No: la columna es <code class="inline">(U)</code>. Es lo que garantiza el «1» del lado de País.</p>
+    </div></div>
+    <h3 class="caso"><span class="n">3.2</span>Usuario y perfil: uno obligatorio, otro opcional</h3>
+    <div class="enun"><span class="lbl">Enunciado</span>Todo perfil pertenece a un usuario, pero no todos los usuarios han creado un perfil. Un usuario tiene como mucho un perfil.</div>
+    <div class="paso"><div class="paso-n">1</div><div class="paso-body"><p class="paso-t">Dibujamos y preguntamos</p>
+    <div class="diagram">
+      <svg viewBox="0 0 600 150" font-family="IBM Plex Sans, sans-serif">
+        <line x1="100" y1="85" x2="54" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="140" y1="85" x2="186" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="460" y1="85" x2="414" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="500" y1="85" x2="546" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="180" y1="108" x2="234" y2="108" stroke="var(--ink)" stroke-width="1.5"/>
+        <line x1="366" y1="108" x2="420" y2="108" stroke="var(--ink)" stroke-width="1.5"/>
+        <rect x="60" y="85" width="120" height="46" rx="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="120" y="113" text-anchor="middle" font-size="14"  fill="var(--ink)">Usuario</text>
+        <rect x="420" y="85" width="120" height="46" rx="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="480" y="113" text-anchor="middle" font-size="14"  fill="var(--ink)">Perfil</text>
+        <polygon points="234,108 300,76 366,108 300,140" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="300" y="112" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ink)">Crea</text>
+        <text x="204" y="100" text-anchor="middle" font-size="13" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace">(1,1)</text>
+        <text x="396" y="100" text-anchor="middle" font-size="13" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace">(0,1)</text>
+        <ellipse cx="54" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="54" y="38" text-anchor="middle" font-size="12" fill="var(--ink)" style="text-decoration:underline;">id_usuario</text>
+        <ellipse cx="186" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="186" y="38" text-anchor="middle" font-size="12" fill="var(--ink)">email</text>
+        <ellipse cx="414" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="414" y="38" text-anchor="middle" font-size="12" fill="var(--ink)" style="text-decoration:underline;">id_perfil</text>
+        <ellipse cx="546" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="546" y="38" text-anchor="middle" font-size="12" fill="var(--ink)">biografía</text>
+      </svg>
+    </div>
+    <ul>
+      <li>Fijo un <strong>perfil</strong>: &iquest;de cuántos usuarios es? De 1 &rarr; <code class="inline">(1,1)</code> junto a Usuario.</li>
+      <li>Fijo un <strong>usuario</strong>: &iquest;cuántos perfiles tiene? 0 o 1 &rarr; <code class="inline">(0,1)</code> junto a Perfil.</li>
+    </ul>
+    </div></div>
+    <div class="paso"><div class="paso-n">2</div><div class="paso-body"><p class="paso-t">Regla</p>
+    <p>Dos tablas. La clave de la entidad <strong>obligatoria</strong> (Usuario) se propaga a la <strong>opcional</strong> (Perfil), como FK y además <code class="inline">(U)</code>.</p>
+    </div></div>
+    <div class="paso"><div class="paso-n">3</div><div class="paso-body"><p class="paso-t">Tablas y datos</p>
+    <div class="notacion">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="ent">Usuarios</span>: (<span class="attr">id_usuario (PK)</span>, <span class="attr">email</span>)
+<span class="ent">Perfiles</span>: (<span class="attr">id_perfil (PK)</span>, <span class="attr">biografía</span>, <span class="attr">id_usuario (FK:Usuarios) (U)</span>)</code></pre>
+    </div>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Usuarios</caption><thead><tr><th class="pk"><span class="n">id_usuario</span><small>PK</small></th><th class=""><span class="n">email</span></th></tr></thead><tbody><tr><td>1</td><td>ana@mail.com</td></tr><tr><td>2</td><td>luis@mail.com</td></tr><tr><td>3</td><td>marta@mail.com</td></tr></tbody></table></div><div class="rt-wrap"><table class="rt"><caption>Perfiles</caption><thead><tr><th class="pk"><span class="n">id_perfil</span><small>PK</small></th><th class=""><span class="n">biografía</span></th><th class="fk"><span class="n">id_usuario</span><small>FK,U</small></th></tr></thead><tbody><tr><td>10</td><td>Me gusta cocinar</td><td>1</td></tr><tr><td>11</td><td>Gamer</td><td>3</td></tr></tbody></table></div></div>
+    <p>Luis no tiene perfil: ninguna fila lo apunta. Ana (1) y Marta (3) tienen uno cada una. Si intentáramos añadir otro perfil con <code class="inline">id_usuario = 1</code>, la restricción única lo rechazaría.</p>
+    </div></div>
+    <h3 class="caso"><span class="n">3.3</span>Profesor y aula de tutoría: ninguno obligatorio</h3>
+    <div class="enun"><span class="lbl">Enunciado</span>Un profesor puede ser tutor de un aula, o de ninguna. Un aula puede tener un tutor, o no tenerlo todavía.</div>
+    <div class="paso"><div class="paso-n">1</div><div class="paso-body"><p class="paso-t">Dibujamos</p>
+    <div class="diagram">
+      <svg viewBox="0 0 600 150" font-family="IBM Plex Sans, sans-serif">
+        <line x1="100" y1="85" x2="54" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="140" y1="85" x2="186" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="460" y1="85" x2="414" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="500" y1="85" x2="546" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="180" y1="108" x2="234" y2="108" stroke="var(--ink)" stroke-width="1.5"/>
+        <line x1="366" y1="108" x2="420" y2="108" stroke="var(--ink)" stroke-width="1.5"/>
+        <rect x="60" y="85" width="120" height="46" rx="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="120" y="113" text-anchor="middle" font-size="14"  fill="var(--ink)">Profesor</text>
+        <rect x="420" y="85" width="120" height="46" rx="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="480" y="113" text-anchor="middle" font-size="14"  fill="var(--ink)">Aula</text>
+        <polygon points="234,108 300,76 366,108 300,140" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="300" y="112" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ink)">Tutoriza</text>
+        <text x="204" y="100" text-anchor="middle" font-size="13" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace">(0,1)</text>
+        <text x="396" y="100" text-anchor="middle" font-size="13" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace">(0,1)</text>
+        <ellipse cx="54" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="54" y="38" text-anchor="middle" font-size="12" fill="var(--ink)" style="text-decoration:underline;">cod_prof</text>
+        <ellipse cx="186" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="186" y="38" text-anchor="middle" font-size="12" fill="var(--ink)">nombre</text>
+        <ellipse cx="414" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="414" y="38" text-anchor="middle" font-size="12" fill="var(--ink)" style="text-decoration:underline;">cod_aula</text>
+        <ellipse cx="546" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="546" y="38" text-anchor="middle" font-size="12" fill="var(--ink)">planta</text>
+      </svg>
+    </div>
+    </div></div>
+    <div class="paso"><div class="paso-n">2</div><div class="paso-body"><p class="paso-t">Regla</p>
+    <p>Ninguno es obligatorio: propagar dejaría muchos NULL. Se crea una <strong>tabla nueva</strong> <code class="inline">Tutorias</code> con las dos claves: una es la PK y la otra es única <code class="inline">(U)</code>.</p>
+    </div></div>
+    <div class="paso"><div class="paso-n">3</div><div class="paso-body"><p class="paso-t">Tablas y datos</p>
+    <div class="notacion">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="ent">Profesores</span>: (<span class="attr">cod_prof (PK)</span>, <span class="attr">nombre</span>)
+<span class="ent">Aulas</span>: (<span class="attr">cod_aula (PK)</span>, <span class="attr">planta</span>)
+<span class="ent">Tutorias</span>: (<span class="attr">cod_aula (PK) (FK:Aulas)</span>, <span class="attr">cod_prof (U) (FK:Profesores)</span>)</code></pre>
+    </div>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Profesores</caption><thead><tr><th class="pk"><span class="n">cod_prof</span><small>PK</small></th><th class=""><span class="n">nombre</span></th></tr></thead><tbody><tr><td>P1</td><td>Carla</td></tr><tr><td>P2</td><td>John</td></tr><tr><td>P3</td><td>Marie</td></tr></tbody></table></div><div class="rt-wrap"><table class="rt"><caption>Aulas</caption><thead><tr><th class="pk"><span class="n">cod_aula</span><small>PK</small></th><th class=""><span class="n">planta</span></th></tr></thead><tbody><tr><td>A1</td><td>1</td></tr><tr><td>A2</td><td>1</td></tr><tr><td>A3</td><td>2</td></tr></tbody></table></div><div class="rt-wrap"><table class="rt"><caption>Tutorias</caption><thead><tr><th class="pk"><span class="n">cod_aula</span><small>PK,FK</small></th><th class="fk"><span class="n">cod_prof</span><small>FK,U</small></th></tr></thead><tbody><tr><td>A1</td><td>P1</td></tr><tr><td>A2</td><td>P3</td></tr></tbody></table></div></div>
+    <p>Carla tutoriza A1 y Marie A2. John no es tutor y el aula A3 no tiene tutor: no aparecen en <code class="inline">Tutorias</code>. Y como <code class="inline">cod_prof</code> es única, una profesora no puede ser tutora de dos aulas.</p>
+    </div></div>
+    <details class="tarea"><summary>Hazlo tú &middot; Personas y carnet de conducir</summary><div class="tarea-body">
+    <p>Todo carnet de conducir es de una persona, y una persona tiene como mucho un carnet. Dibuja, pon las cardinalidades, decide la regla y escribe las tablas con 3 personas (una sin carnet).</p>
+    <p>Fijo un carnet: es de 1 persona &rarr; <code class="inline">(1,1)</code> junto a Persona. Fijo una persona: tiene 0 o 1 carnet &rarr; <code class="inline">(0,1)</code> junto a Carnet. Es el caso (1,1) &ndash; (0,1): la clave de Persona va a Carnet, con (U).</p>
+    <div class="notacion">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="ent">Personas</span>: (<span class="attr">dni (PK)</span>, <span class="attr">nombre</span>)
+<span class="ent">Carnets</span>: (<span class="attr">cod_carnet (PK)</span>, <span class="attr">tipo</span>, <span class="attr">dni (FK:Personas) (U)</span>)</code></pre>
+    </div>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Personas</caption><thead><tr><th class="pk"><span class="n">dni</span><small>PK</small></th><th class=""><span class="n">nombre</span></th></tr></thead><tbody><tr><td>11A</td><td>Ana</td></tr><tr><td>22B</td><td>Luis</td></tr><tr><td>33C</td><td>Marta</td></tr></tbody></table></div><div class="rt-wrap"><table class="rt"><caption>Carnets</caption><thead><tr><th class="pk"><span class="n">cod_carnet</span><small>PK</small></th><th class=""><span class="n">tipo</span></th><th class="fk"><span class="n">dni</span><small>FK,U</small></th></tr></thead><tbody><tr><td>1</td><td>B</td><td>11A</td></tr><tr><td>2</td><td>A2</td><td>33C</td></tr></tbody></table></div></div>
+    </div></details>
+
+  </section>
+
+  <section class="tema" id="reflexivas">
+    <span class="section-num">06</span>
+    <h2 class="section-title">Relaciones reflexivas</h2>
+    <p>Una relación <strong>reflexiva</strong> relaciona una entidad <strong>consigo misma</strong>: un empleado y su jefe (que también es empleado), una persona y su pareja. Se resuelve con las mismas reglas de siempre; lo único especial es que <strong>las dos claves ajenas apuntan a la misma tabla</strong>, así que necesitan <em>nombres distintos</em>.</p>
+    <div class="callout">
+      <div class="callout-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg> Truco</div>
+      <p>Haz como si la entidad estuviera <strong>dos veces</strong> en el dibujo (por ejemplo, «Empleado» y «Jefe»), aplica la regla que toque, y luego «junta» las dos copias en una sola tabla.</p>
+    </div>
+    <h3 class="caso"><span class="n">4.1</span>Personas y su pareja (1:1)</h3>
+    <div class="enun"><span class="lbl">Enunciado</span>Cada persona puede tener una pareja, que es otra persona del mismo registro. Como mucho tiene una.</div>
+    <div class="paso"><div class="paso-n">1</div><div class="paso-body"><p class="paso-t">Dibujamos</p>
+    <div class="diagram">
+      <svg viewBox="0 0 420 220" font-family="IBM Plex Sans, sans-serif">
+        <rect x="30" y="88" width="120" height="46" rx="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="90" y="116" text-anchor="middle" font-size="14.5" fill="var(--ink)">Persona</text>
+        <polygon points="270,111 320,81 370,111 320,141" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="320" y="116" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ink)">es_pareja</text>
+        <path d="M150,98 C210,60 250,60 272,100" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
+        <path d="M272,122 C250,165 210,165 150,124" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="205" y="55" text-anchor="middle" font-size="13" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace">(0,1)</text>
+        <text x="205" y="182" text-anchor="middle" font-size="13" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace">(0,1)</text>
+      </svg>
+    </div>
+    <p class="diagram-caption">Cada persona tiene como mucho 1 pareja, en los dos sentidos.</p>
+    </div></div>
+    <div class="paso"><div class="paso-n">2</div><div class="paso-body"><p class="paso-t">Regla</p>
+    <p>1:1 reflexiva &rarr; <strong>se propaga la clave</strong>: la tabla tiene el identificador dos veces, una como PK (<code class="inline">id</code>) y otra como FK a sí misma (<code class="inline">id_pareja</code>), además única.</p>
+    </div></div>
+    <div class="paso"><div class="paso-n">3</div><div class="paso-body"><p class="paso-t">Tabla y datos</p>
+    <div class="notacion">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="ent">Personas</span>: (<span class="attr">id (PK)</span>, <span class="attr">nombre</span>, <span class="attr">id_pareja (FK:Personas) (U)</span>)</code></pre>
+    </div>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Personas</caption><thead><tr><th class="pk"><span class="n">id</span><small>PK</small></th><th class=""><span class="n">nombre</span></th><th class="fk"><span class="n">id_pareja</span><small>FK,U</small></th></tr></thead><tbody><tr><td>1</td><td>Ana</td><td>2</td></tr><tr><td>2</td><td>Luis</td><td>1</td></tr><tr><td>3</td><td>Marta</td><td class="null">NULL</td></tr><tr><td>4</td><td>Pablo</td><td>5</td></tr><tr><td>5</td><td>Sara</td><td>4</td></tr></tbody></table></div></div>
+    <p>Ana (1) y Luis (2) son pareja: cada uno apunta al otro. Marta no tiene pareja: <code class="inline">NULL</code>. Cada valor de <code class="inline">id_pareja</code> aparece una sola vez (por eso es única).</p>
+    </div></div>
+    <h3 class="caso"><span class="n">4.2</span>Empleados y su jefe (1:N)</h3>
+    <div class="enun"><span class="lbl">Enunciado</span>Cada empleado tiene como mucho un jefe, que es otro empleado. Un jefe puede tener varios empleados a su cargo. El director general no tiene jefe.</div>
+    <div class="paso"><div class="paso-n">1</div><div class="paso-body"><p class="paso-t">Dibujamos</p>
+    <div class="diagram">
+      <svg viewBox="0 0 420 220" font-family="IBM Plex Sans, sans-serif">
+        <rect x="30" y="88" width="120" height="46" rx="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="90" y="116" text-anchor="middle" font-size="14.5" fill="var(--ink)">Empleado</text>
+        <polygon points="270,111 320,81 370,111 320,141" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="320" y="116" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ink)">dirige</text>
+        <path d="M150,98 C210,60 250,60 272,100" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
+        <path d="M272,122 C250,165 210,165 150,124" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="205" y="55" text-anchor="middle" font-size="13" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace">(0,1)</text>
+        <text x="205" y="182" text-anchor="middle" font-size="13" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace">(0,N)</text>
+      </svg>
+    </div>
+    <p class="diagram-caption">Arriba: un empleado tiene 0 o 1 jefe. Abajo: un empleado puede dirigir a 0 o muchos.</p>
+    </div></div>
+    <div class="paso"><div class="paso-n">2</div><div class="paso-body"><p class="paso-t">Regla</p>
+    <p>Es una 1:N, pero hay empleados sin jefe (0,1) &rarr; <strong>tabla nueva</strong> <code class="inline">Dirige</code>. Su PK es la del <strong>subordinado</strong> (el del lado N, que solo tiene un jefe), y lleva además la clave del jefe como FK. Las dos claves apuntan a <code class="inline">Empleados</code>.</p>
+    </div></div>
+    <div class="paso"><div class="paso-n">3</div><div class="paso-body"><p class="paso-t">Tablas y datos</p>
+    <div class="notacion">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="ent">Empleados</span>: (<span class="attr">cod_emp (PK)</span>, <span class="attr">nombre</span>)
+<span class="ent">Dirige</span>: (<span class="attr">cod_emp (PK) (FK:Empleados)</span>, <span class="attr">cod_jefe (FK:Empleados)</span>)</code></pre>
+    </div>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Empleados</caption><thead><tr><th class="pk"><span class="n">cod_emp</span><small>PK</small></th><th class=""><span class="n">nombre</span></th></tr></thead><tbody><tr><td>1</td><td>Carmen (directora)</td></tr><tr><td>2</td><td>Pablo</td></tr><tr><td>3</td><td>Lucía</td></tr><tr><td>4</td><td>Sergio</td></tr><tr><td>5</td><td>Irene</td></tr></tbody></table></div><div class="rt-wrap"><table class="rt"><caption>Dirige</caption><thead><tr><th class="pk"><span class="n">cod_emp</span><small>PK,FK</small></th><th class="fk"><span class="n">cod_jefe</span><small>FK</small></th></tr></thead><tbody><tr><td>2</td><td>1</td></tr><tr><td>3</td><td>1</td></tr><tr><td>4</td><td>2</td></tr><tr><td>5</td><td>2</td></tr></tbody></table></div></div>
+    <p>Lee cada fila como «<em>el empleado</em> tiene como jefe a <em>el jefe</em>»: Pablo y Lucía dependen de Carmen; Sergio e Irene, de Pablo. Carmen no tiene fila: no tiene jefe.</p>
+    </div></div>
+    <div class="callout">
+      <div class="callout-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg> Variante equivalente</div>
+      <p>Si <strong>todos</strong> los empleados tuvieran jefe, también valdría propagar: una columna <code class="inline">cod_jefe (FK:Empleados)</code> dentro de la propia tabla <code class="inline">Empleados</code>. En clase usamos la tabla aparte salvo que el enunciado diga que todo el mundo tiene jefe.</p>
+    </div>
+    <h3 class="caso"><span class="n">4.3</span>Personas y sus amistades (N:N)</h3>
+    <div class="enun"><span class="lbl">Enunciado</span>Una persona tiene muchos amigos (que son otras personas) y puede ser amiga de muchos. Guardamos desde qué año son amigos.</div>
+    <div class="paso"><div class="paso-n">1</div><div class="paso-body"><p class="paso-t">Dibujamos</p>
+    <div class="diagram">
+      <svg viewBox="0 0 420 220" font-family="IBM Plex Sans, sans-serif">
+        <rect x="30" y="88" width="120" height="46" rx="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="90" y="116" text-anchor="middle" font-size="14.5" fill="var(--ink)">Persona</text>
+        <polygon points="270,111 320,81 370,111 320,141" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="320" y="116" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ink)">es_amiga</text>
+        <path d="M150,98 C210,60 250,60 272,100" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
+        <path d="M272,122 C250,165 210,165 150,124" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="205" y="55" text-anchor="middle" font-size="13" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace">(0,N)</text>
+        <text x="205" y="182" text-anchor="middle" font-size="13" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace">(0,N)</text>
+      </svg>
+    </div>
+    </div></div>
+    <div class="paso"><div class="paso-n">2</div><div class="paso-body"><p class="paso-t">Regla</p>
+    <p>N:N &rarr; como cualquier N:M: <strong>tabla nueva</strong> con las dos claves (las dos de la misma tabla, con nombres distintos). La PK es la pareja; el año va a esa tabla.</p>
+    </div></div>
+    <div class="paso"><div class="paso-n">3</div><div class="paso-body"><p class="paso-t">Tablas y datos</p>
+    <div class="notacion">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="ent">Personas</span>: (<span class="attr">cod_persona (PK)</span>, <span class="attr">nombre</span>)
+<span class="ent">Amistad</span>: (<span class="attr">cod_persona1 (FK:Personas)</span>, <span class="attr">cod_persona2 (FK:Personas)</span>, <span class="attr">desde</span>, <span class="attr">(PK cod_persona1, cod_persona2)</span>)</code></pre>
+    </div>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Personas</caption><thead><tr><th class="pk"><span class="n">cod_persona</span><small>PK</small></th><th class=""><span class="n">nombre</span></th></tr></thead><tbody><tr><td>1</td><td>Ana</td></tr><tr><td>2</td><td>Luis</td></tr><tr><td>3</td><td>Marta</td></tr></tbody></table></div><div class="rt-wrap"><table class="rt"><caption>Amistad</caption><thead><tr><th class="pk"><span class="n">cod_persona1</span><small>PK,FK</small></th><th class="pk"><span class="n">cod_persona2</span><small>PK,FK</small></th><th class=""><span class="n">desde</span></th></tr></thead><tbody><tr><td>1</td><td>2</td><td>2019</td></tr><tr><td>1</td><td>3</td><td>2021</td></tr><tr><td>2</td><td>3</td><td>2022</td></tr></tbody></table></div></div>
+    <p>Ana es amiga de Luis (desde 2019) y de Marta (2021); Luis y Marta, desde 2022. Fíjate en que la tabla combina dos columnas de <em>personas</em>: es la misma tabla «consigo misma».</p>
+    </div></div>
+    <h3 class="caso"><span class="n">4.4</span>Asignaturas y sus prerrequisitos (N:N)</h3>
+    <div class="enun"><span class="lbl">Enunciado</span>Para cursar algunas asignaturas hay que haber aprobado otras antes. Una asignatura puede tener varios prerrequisitos y ser prerrequisito de varias.</div>
+    <div class="paso"><div class="paso-n">1</div><div class="paso-body"><p class="paso-t">Tablas y datos</p>
+    <div class="notacion">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="ent">Asignaturas</span>: (<span class="attr">cod_asig (PK)</span>, <span class="attr">nombre</span>)
+<span class="ent">Requisitos</span>: (<span class="attr">cod_asig (FK:Asignaturas)</span>, <span class="attr">cod_requisito (FK:Asignaturas)</span>, <span class="attr">(PK cod_asig, cod_requisito)</span>)</code></pre>
+    </div>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Asignaturas</caption><thead><tr><th class="pk"><span class="n">cod_asig</span><small>PK</small></th><th class=""><span class="n">nombre</span></th></tr></thead><tbody><tr><td>PROG</td><td>Programación</td></tr><tr><td>BD</td><td>Bases de datos</td></tr><tr><td>WEB</td><td>Desarrollo web</td></tr><tr><td>ING</td><td>Inglés</td></tr></tbody></table></div><div class="rt-wrap"><table class="rt"><caption>Requisitos</caption><thead><tr><th class="pk"><span class="n">cod_asig</span><small>PK,FK</small></th><th class="pk"><span class="n">cod_requisito</span><small>PK,FK</small></th></tr></thead><tbody><tr><td>BD</td><td>PROG</td></tr><tr><td>WEB</td><td>PROG</td></tr><tr><td>WEB</td><td>BD</td></tr></tbody></table></div></div>
+    <p>Para cursar <strong>BD</strong> hay que haber aprobado PROG; para <strong>WEB</strong>, PROG y BD. Inglés no tiene prerrequisitos (no aparece en la primera columna). Es una N:N: misma receta que 4.3.</p>
+    </div></div>
+    <details class="tarea"><summary>Hazlo tú &middot; Productos formados por otros productos</summary><div class="tarea-body">
+    <p>Una bicicleta se compone de 2 ruedas y 1 manillar, y cada rueda se compone de 32 radios. Resuélvelo con una relación reflexiva y guarda la cantidad.</p>
+    <p>Un producto se compone de otros productos y cada componente entra en una cantidad. Es N:N reflexiva: tabla nueva con las dos claves de <code class="inline">Productos</code> y la <strong>cantidad</strong> como atributo de la relación.</p>
+    <div class="notacion">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="ent">Productos</span>: (<span class="attr">cod_prod (PK)</span>, <span class="attr">nombre</span>)
+<span class="ent">Composicion</span>: (<span class="attr">cod_producto (FK:Productos)</span>, <span class="attr">cod_componente (FK:Productos)</span>, <span class="attr">cantidad</span>, <span class="attr">(PK cod_producto, cod_componente)</span>)</code></pre>
+    </div>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Productos</caption><thead><tr><th class="pk"><span class="n">cod_prod</span><small>PK</small></th><th class=""><span class="n">nombre</span></th></tr></thead><tbody><tr><td>BICI</td><td>Bicicleta</td></tr><tr><td>RUE</td><td>Rueda</td></tr><tr><td>MAN</td><td>Manillar</td></tr><tr><td>RAD</td><td>Radio</td></tr></tbody></table></div><div class="rt-wrap"><table class="rt"><caption>Composicion</caption><thead><tr><th class="pk"><span class="n">cod_producto</span><small>PK,FK</small></th><th class="pk"><span class="n">cod_componente</span><small>PK,FK</small></th><th class=""><span class="n">cantidad</span></th></tr></thead><tbody><tr><td>BICI</td><td>RUE</td><td>2</td></tr><tr><td>BICI</td><td>MAN</td><td>1</td></tr><tr><td>RUE</td><td>RAD</td><td>32</td></tr></tbody></table></div></div>
+    <p>Una bicicleta lleva 2 ruedas y 1 manillar; cada rueda lleva 32 radios.</p>
+    </div></details>
+
+  </section>
+
+  <section class="tema" id="herencia">
+    <span class="section-num">07</span>
+    <h2 class="section-title">Parte 2 &middot; Herencia</h2>
+    <p>Una <strong>especialización</strong> (el triángulo del E/R) separa una entidad general en tipos más concretos. Las tablas no «heredan», así que hay <strong>tres formas</strong> de traducirla. Las vemos con el mismo ejemplo para poder compararlas.</p>
+    <h3 class="caso"><span class="n">5.1</span>Vehículos: coches y motos</h3>
+    <div class="enun"><span class="lbl">Enunciado</span>Todo vehículo tiene matrícula y marca. Los <strong>coches</strong> tienen además número de puertas; las <strong>motos</strong>, cilindrada. Todo vehículo es un coche o una moto, nunca las dos cosas.</div>
+    <div class="paso"><div class="paso-n">1</div><div class="paso-body"><p class="paso-t">Dibujamos</p>
+    <div class="diagram">
+      <svg viewBox="0 0 600 250" font-family="IBM Plex Sans, sans-serif">
+        <line x1="300" y1="58" x2="300" y2="82" stroke="var(--ink)" stroke-width="1.5"/>
+        <circle cx="300" cy="70" r="5" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
+        <polygon points="272,82 328,82 300,114" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+        <line x1="300" y1="114" x2="300" y2="134" stroke="var(--ink)" stroke-width="1.5"/>
+        <line x1="300" y1="134" x2="160" y2="160" stroke="var(--ink)" stroke-width="1.5"/>
+        <line x1="300" y1="134" x2="440" y2="160" stroke="var(--ink)" stroke-width="1.5"/>
+        <line x1="170" y1="36" x2="240" y2="36" stroke="var(--muted)" stroke-width="1.2"/>
+        <ellipse cx="125" cy="36" rx="50" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="125" y="40" text-anchor="middle" font-size="12" fill="var(--ink)" style="text-decoration:underline;">matrícula</text>
+        <line x1="430" y1="36" x2="360" y2="36" stroke="var(--muted)" stroke-width="1.2"/>
+        <ellipse cx="475" cy="36" rx="40" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="475" y="40" text-anchor="middle" font-size="12" fill="var(--ink)">marca</text>
+        <rect x="240" y="18" width="120" height="38" rx="4" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="300" y="42" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">Vehículo</text>
+        <rect x="100" y="160" width="120" height="40" rx="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="160" y="185" text-anchor="middle" font-size="14"  fill="var(--ink)">Coche</text>
+        <rect x="380" y="160" width="120" height="40" rx="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="440" y="185" text-anchor="middle" font-size="14"  fill="var(--ink)">Moto</text>
+        <line x1="160" y1="200" x2="160" y2="215" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="440" y1="200" x2="440" y2="215" stroke="var(--muted)" stroke-width="1.2"/>
+        <ellipse cx="160" cy="232" rx="54" ry="15" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="160" y="236" text-anchor="middle" font-size="11.5" fill="var(--ink)">núm_puertas</text>
+        <ellipse cx="440" cy="232" rx="48" ry="15" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="440" y="236" text-anchor="middle" font-size="11.5" fill="var(--ink)">cilindrada</text>
+      </svg>
+    </div>
+    </div></div>
+    <div class="paso"><div class="paso-n">2</div><div class="paso-body"><p class="paso-t">Opción 1 &middot; Una sola tabla</p>
+    <p>Se eliminan los subtipos: <strong>todos los atributos en una tabla</strong>. Lo que no corresponde a un tipo queda <code class="inline">NULL</code>, y se añade una columna <code class="inline">tipo</code> para saber qué es cada fila.</p>
+    <div class="notacion">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="ent">Vehiculos</span>: (<span class="attr">matricula (PK)</span>, <span class="attr">marca</span>, <span class="attr">tipo</span>, <span class="attr">num_puertas (N)</span>, <span class="attr">cilindrada (N)</span>)</code></pre>
+    </div>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Vehiculos</caption><thead><tr><th class="pk"><span class="n">matricula</span><small>PK</small></th><th class=""><span class="n">marca</span></th><th class=""><span class="n">tipo</span></th><th class=""><span class="n">num_puertas</span></th><th class=""><span class="n">cilindrada</span></th></tr></thead><tbody><tr><td>1234ABC</td><td>Seat</td><td>coche</td><td>5</td><td class="null">NULL</td></tr><tr><td>5678DEF</td><td>Yamaha</td><td>moto</td><td class="null">NULL</td><td>600</td></tr><tr><td>9012GHI</td><td>Renault</td><td>coche</td><td>3</td><td class="null">NULL</td></tr><tr><td>3456JKL</td><td>Honda</td><td>moto</td><td class="null">NULL</td><td>125</td></tr></tbody></table></div></div>
+    <p><strong>Ventaja:</strong> una tabla, consultas simples. <strong>Pega:</strong> muchos NULL si los tipos son muy distintos.</p>
+    </div></div>
+    <div class="paso"><div class="paso-n">3</div><div class="paso-body"><p class="paso-t">Opción 2 &middot; Quitar el supertipo</p>
+    <p>Desaparece la tabla del padre y sus atributos se <strong>copian en cada subtipo</strong>. Solo vale si todo vehículo es de <em>algún</em> subtipo y de <em>uno solo</em> (total y exclusiva).</p>
+    <div class="notacion">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="ent">Coches</span>: (<span class="attr">matricula (PK)</span>, <span class="attr">marca</span>, <span class="attr">num_puertas</span>)
+<span class="ent">Motos</span>: (<span class="attr">matricula (PK)</span>, <span class="attr">marca</span>, <span class="attr">cilindrada</span>)</code></pre>
+    </div>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Coches</caption><thead><tr><th class="pk"><span class="n">matricula</span><small>PK</small></th><th class=""><span class="n">marca</span></th><th class=""><span class="n">num_puertas</span></th></tr></thead><tbody><tr><td>1234ABC</td><td>Seat</td><td>5</td></tr><tr><td>9012GHI</td><td>Renault</td><td>3</td></tr></tbody></table></div><div class="rt-wrap"><table class="rt"><caption>Motos</caption><thead><tr><th class="pk"><span class="n">matricula</span><small>PK</small></th><th class=""><span class="n">marca</span></th><th class=""><span class="n">cilindrada</span></th></tr></thead><tbody><tr><td>5678DEF</td><td>Yamaha</td><td>600</td></tr><tr><td>3456JKL</td><td>Honda</td><td>125</td></tr></tbody></table></div></div>
+    <p><strong>Ventaja:</strong> sin NULL. <strong>Pega:</strong> si algo se relaciona con «cualquier vehículo» (una multa, una reparación), hay que relacionarlo con las dos tablas.</p>
+    </div></div>
+    <div class="paso"><div class="paso-n">4</div><div class="paso-body"><p class="paso-t">Opción 3 &middot; Una relación 1:1 con cada subtipo</p>
+    <p>Se mantienen <strong>todas las tablas</strong>: el supertipo guarda lo común; cada subtipo guarda solo lo suyo y se identifica con la <strong>clave del supertipo (que es a la vez su PK y su FK)</strong>.</p>
+    <div class="notacion">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="ent">Vehiculos</span>: (<span class="attr">matricula (PK)</span>, <span class="attr">marca</span>)
+<span class="ent">Coches</span>: (<span class="attr">matricula (FK:Vehiculos) (PK)</span>, <span class="attr">num_puertas</span>)
+<span class="ent">Motos</span>: (<span class="attr">matricula (FK:Vehiculos) (PK)</span>, <span class="attr">cilindrada</span>)</code></pre>
+    </div>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Vehiculos</caption><thead><tr><th class="pk"><span class="n">matricula</span><small>PK</small></th><th class=""><span class="n">marca</span></th></tr></thead><tbody><tr><td>1234ABC</td><td>Seat</td></tr><tr><td>5678DEF</td><td>Yamaha</td></tr><tr><td>9012GHI</td><td>Renault</td></tr><tr><td>3456JKL</td><td>Honda</td></tr></tbody></table></div><div class="rt-wrap"><table class="rt"><caption>Coches</caption><thead><tr><th class="pk"><span class="n">matricula</span><small>PK,FK</small></th><th class=""><span class="n">num_puertas</span></th></tr></thead><tbody><tr><td>1234ABC</td><td>5</td></tr><tr><td>9012GHI</td><td>3</td></tr></tbody></table></div><div class="rt-wrap"><table class="rt"><caption>Motos</caption><thead><tr><th class="pk"><span class="n">matricula</span><small>PK,FK</small></th><th class=""><span class="n">cilindrada</span></th></tr></thead><tbody><tr><td>5678DEF</td><td>600</td></tr><tr><td>3456JKL</td><td>125</td></tr></tbody></table></div></div>
+    <p><strong>Ventaja:</strong> funciona siempre y las relaciones con «vehículo» apuntan a una sola tabla. <strong>Pega:</strong> para ver todos los datos de un coche hay que juntar dos tablas.</p>
+    </div></div>
+    <table class="tabla-cardinalidad">
+      <thead>
+      <tr><th>Si la jerarquía es&hellip;</th><th>Lo más cómodo</th></tr>
+      </thead>
+      <tbody>
+      <tr><td>Con pocos atributos distintos entre subtipos</td><td>Opción 1 (una tabla)</td></tr>
+      <tr><td>Total y exclusiva, y el supertipo casi no se relaciona con nada</td><td>Opción 2 (sin supertipo)</td></tr>
+      <tr><td>Parcial, solapada, o el supertipo tiene relaciones propias</td><td>Opción 3 (relación 1:1)</td></tr>
+      </tbody>
+    </table>
+    <details class="tarea"><summary>Hazlo tú &middot; Empleados del hospital</summary><div class="tarea-body">
+    <p>Un empleado del hospital tiene DNI y nombre. Los <strong>médicos</strong> tienen especialidad y los <strong>enfermeros</strong>, turno. Resuélvelo con la opción 3 y con 3 empleados de ejemplo.</p>
+    <p>Opción 3 (la más general):</p>
+    <div class="notacion">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="ent">Empleados</span>: (<span class="attr">dni (PK)</span>, <span class="attr">nombre</span>)
+<span class="ent">Medicos</span>: (<span class="attr">dni (FK:Empleados) (PK)</span>, <span class="attr">especialidad</span>)
+<span class="ent">Enfermeros</span>: (<span class="attr">dni (FK:Empleados) (PK)</span>, <span class="attr">turno</span>)</code></pre>
+    </div>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Empleados</caption><thead><tr><th class="pk"><span class="n">dni</span><small>PK</small></th><th class=""><span class="n">nombre</span></th></tr></thead><tbody><tr><td>11A</td><td>Ana</td></tr><tr><td>22B</td><td>Luis</td></tr><tr><td>33C</td><td>Marta</td></tr></tbody></table></div><div class="rt-wrap"><table class="rt"><caption>Medicos</caption><thead><tr><th class="pk"><span class="n">dni</span><small>PK,FK</small></th><th class=""><span class="n">especialidad</span></th></tr></thead><tbody><tr><td>11A</td><td>Pediatría</td></tr></tbody></table></div><div class="rt-wrap"><table class="rt"><caption>Enfermeros</caption><thead><tr><th class="pk"><span class="n">dni</span><small>PK,FK</small></th><th class=""><span class="n">turno</span></th></tr></thead><tbody><tr><td>22B</td><td>Noche</td></tr><tr><td>33C</td><td>Mañana</td></tr></tbody></table></div></div>
+    <p>Con la opción 1 sería <code class="inline">Empleados (dni PK, nombre, tipo, especialidad (N), turno (N))</code>; con la 2, tablas <code class="inline">Medicos</code> y <code class="inline">Enfermeros</code> con el nombre copiado.</p>
+    </div></details>
+
+  </section>
+
+  <section class="tema" id="ternarias">
+    <span class="section-num">08</span>
+    <h2 class="section-title">Ternarias</h2>
+    <p>Si una relación une <strong>tres entidades</strong>, la regla es siempre la misma: <strong>tabla nueva</strong> con las tres claves ajenas. Lo único que cambia es la clave primaria:</p>
+    <table class="tabla-cardinalidad">
+      <thead>
+      <tr><th>Cardinalidades</th><th>Clave primaria</th></tr>
+      </thead>
+      <tbody>
+      <tr><td><strong>N : N : N</strong> (ningún «1»)</td><td><strong>Las tres claves juntas</strong></td></tr>
+      <tr><td><strong>1 : N : N</strong> (hay un «1»)</td><td><strong>Las claves de los dos «N»</strong>; la del «1» queda solo como FK</td></tr>
+      </tbody>
+    </table>
+    <h3 class="caso"><span class="n">6.1</span>Recetas médicas (N:N:N)</h3>
+    <div class="enun"><span class="lbl">Enunciado</span>Un médico receta un medicamento a un paciente, con una <strong>dosis</strong>. El mismo médico puede recetar varios medicamentos a varios pacientes, y el mismo medicamento puede recetarlo cualquier médico a cualquier paciente.</div>
+    <div class="paso"><div class="paso-n">1</div><div class="paso-body"><p class="paso-t">Dibujamos</p>
+    <div class="diagram">
+      <svg viewBox="0 0 600 290" font-family="IBM Plex Sans, sans-serif">
+        <line x1="150" y1="70" x2="245" y2="140" stroke="var(--ink)" stroke-width="1.5"/>
+        <line x1="450" y1="70" x2="355" y2="140" stroke="var(--ink)" stroke-width="1.5"/>
+        <line x1="300" y1="232" x2="300" y2="180" stroke="var(--ink)" stroke-width="1.5"/>
+        <polygon points="230,160 300,124 370,160 300,196" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="300" y="164" text-anchor="middle" font-size="13" font-weight="600" fill="var(--ink)">Receta</text>
+        <rect x="30" y="40" width="120" height="46" rx="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="90" y="68" text-anchor="middle" font-size="14"  fill="var(--ink)">Médico</text>
+        <rect x="450" y="40" width="120" height="46" rx="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="510" y="68" text-anchor="middle" font-size="14"  fill="var(--ink)">Paciente</text>
+        <rect x="240" y="232" width="120" height="46" rx="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="300" y="260" text-anchor="middle" font-size="14"  fill="var(--ink)">Medicamento</text>
+        <text x="198" y="96" text-anchor="middle" font-size="13" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace">N</text>
+        <text x="402" y="96" text-anchor="middle" font-size="13" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace">N</text>
+        <text x="318" y="212" text-anchor="start" font-size="13" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace">N</text>
+        <ellipse cx="120" cy="140" rx="44" ry="17" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="120" y="144" text-anchor="middle" font-size="12" fill="var(--ink)">dosis</text>
+        <line x1="164" y1="142" x2="234" y2="152" stroke="var(--muted)" stroke-width="1.2"/>
+      </svg>
+    </div>
+    <p class="diagram-caption">Los tres lados son «muchos»: N:N:N.</p>
+    </div></div>
+    <div class="paso"><div class="paso-n">2</div><div class="paso-body"><p class="paso-t">Regla y tablas</p>
+    <p>Tabla nueva <code class="inline">Recetas</code> con las tres FK; la PK son <strong>las tres juntas</strong>. La dosis, como atributo de la receta.</p>
+    <div class="notacion">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="ent">Recetas</span>: (<span class="attr">cod_medico (FK:Medicos)</span>, <span class="attr">cod_paciente (FK:Pacientes)</span>, <span class="attr">cod_medicamento (FK:Medicamentos)</span>, <span class="attr">dosis</span>, <span class="attr">(PK cod_medico, cod_paciente, cod_medicamento)</span>)</code></pre>
+    </div>
+    </div></div>
+    <div class="paso"><div class="paso-n">3</div><div class="paso-body"><p class="paso-t">Datos</p>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Recetas</caption><thead><tr><th class="pk"><span class="n">cod_medico</span><small>PK,FK</small></th><th class="pk"><span class="n">cod_paciente</span><small>PK,FK</small></th><th class="pk"><span class="n">cod_medicamento</span><small>PK,FK</small></th><th class=""><span class="n">dosis</span></th></tr></thead><tbody><tr><td>M1</td><td>P1</td><td>IBU</td><td>1 cada 8h</td></tr><tr><td>M1</td><td>P1</td><td>PAR</td><td>1 cada 6h</td></tr><tr><td>M1</td><td>P2</td><td>IBU</td><td>1 al día</td></tr><tr><td>M2</td><td>P1</td><td>IBU</td><td>2 al día</td></tr></tbody></table></div></div>
+    <p>El mismo médico (M1) receta dos medicamentos al mismo paciente (P1) y el mismo medicamento (IBU) a pacientes distintos. Ninguna de las tres columnas por separado identifica una fila: hacen falta las tres.</p>
+    </div></div>
+    <h3 class="caso"><span class="n">6.2</span>Quién da qué en qué grupo (1:N:N)</h3>
+    <div class="enun"><span class="lbl">Enunciado</span>Cada asignatura, en cada grupo, la imparte <strong>un único profesor</strong>. Un profesor puede dar muchas asignaturas en muchos grupos.</div>
+    <div class="paso"><div class="paso-n">1</div><div class="paso-body"><p class="paso-t">Dibujamos</p>
+    <div class="diagram">
+      <svg viewBox="0 0 600 290" font-family="IBM Plex Sans, sans-serif">
+        <line x1="150" y1="70" x2="245" y2="140" stroke="var(--ink)" stroke-width="1.5"/>
+        <line x1="450" y1="70" x2="355" y2="140" stroke="var(--ink)" stroke-width="1.5"/>
+        <line x1="300" y1="232" x2="300" y2="180" stroke="var(--ink)" stroke-width="1.5"/>
+        <polygon points="230,160 300,124 370,160 300,196" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="300" y="164" text-anchor="middle" font-size="13" font-weight="600" fill="var(--ink)">Imparte</text>
+        <rect x="30" y="40" width="120" height="46" rx="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="90" y="68" text-anchor="middle" font-size="14"  fill="var(--ink)">Profesor</text>
+        <rect x="450" y="40" width="120" height="46" rx="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="510" y="68" text-anchor="middle" font-size="14"  fill="var(--ink)">Asignatura</text>
+        <rect x="240" y="232" width="120" height="46" rx="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="300" y="260" text-anchor="middle" font-size="14"  fill="var(--ink)">Grupo</text>
+        <text x="198" y="96" text-anchor="middle" font-size="13" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace">1</text>
+        <text x="402" y="96" text-anchor="middle" font-size="13" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace">N</text>
+        <text x="318" y="212" text-anchor="start" font-size="13" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace">N</text>
+      </svg>
+    </div>
+    <p class="diagram-caption">Fijadas una asignatura y un grupo, solo hay un profesor: el «1».</p>
+    </div></div>
+    <div class="paso"><div class="paso-n">2</div><div class="paso-body"><p class="paso-t">Regla y tablas</p>
+    <p>Tabla nueva <code class="inline">Imparte</code> con las tres FK. La PK son las claves de los dos «N» (<code class="inline">cod_asig, cod_grupo</code>): esa pareja ya determina al profesor, que queda solo como FK.</p>
+    <div class="notacion">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="ent">Imparte</span>: (<span class="attr">cod_asig (FK:Asignaturas)</span>, <span class="attr">cod_grupo (FK:Grupos)</span>, <span class="attr">cod_prof (FK:Profesores)</span>, <span class="attr">(PK cod_asig, cod_grupo)</span>)</code></pre>
+    </div>
+    </div></div>
+    <div class="paso"><div class="paso-n">3</div><div class="paso-body"><p class="paso-t">Datos</p>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Imparte</caption><thead><tr><th class="pk"><span class="n">cod_asig</span><small>PK,FK</small></th><th class="pk"><span class="n">cod_grupo</span><small>PK,FK</small></th><th class="fk"><span class="n">cod_prof</span><small>FK</small></th></tr></thead><tbody><tr><td>BD</td><td>1ASIR</td><td>P01</td></tr><tr><td>BD</td><td>2ASIR</td><td>P01</td></tr><tr><td>LM</td><td>1ASIR</td><td>P02</td></tr><tr><td>SO</td><td>1ASIR</td><td>P03</td></tr></tbody></table></div></div>
+    <p>P01 da BD a dos grupos (<code class="inline">cod_prof</code> se repite: no es PK). Lo que <strong>no</strong> puede pasar es tener dos filas con <code class="inline">(BD, 1ASIR)</code> y distinto profesor: la PK lo impide.</p>
+    </div></div>
+    <details class="tarea"><summary>Hazlo tú &middot; Proveedores, productos y almacenes</summary><div class="tarea-body">
+    <p>Un proveedor suministra un producto a un almacén en una cantidad determinada. Cualquier combinación es posible. Escribe la tabla de la relación y 4 filas de ejemplo.</p>
+    <p>Proveedor, producto y almacén: un proveedor suministra productos a almacenes con una cantidad. N:N:N, tabla nueva con las tres claves y la cantidad.</p>
+    <div class="notacion">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="ent">Suministra</span>: (<span class="attr">cod_prov (FK:Proveedores)</span>, <span class="attr">cod_prod (FK:Productos)</span>, <span class="attr">cod_alm (FK:Almacenes)</span>, <span class="attr">cantidad</span>, <span class="attr">(PK cod_prov, cod_prod, cod_alm)</span>)</code></pre>
+    </div>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Suministra</caption><thead><tr><th class="pk"><span class="n">cod_prov</span><small>PK,FK</small></th><th class="pk"><span class="n">cod_prod</span><small>PK,FK</small></th><th class="pk"><span class="n">cod_alm</span><small>PK,FK</small></th><th class=""><span class="n">cantidad</span></th></tr></thead><tbody><tr><td>P1</td><td>T10</td><td>A1</td><td>500</td></tr><tr><td>P1</td><td>T10</td><td>A2</td><td>200</td></tr><tr><td>P1</td><td>T22</td><td>A1</td><td>80</td></tr><tr><td>P2</td><td>T10</td><td>A1</td><td>300</td></tr></tbody></table></div></div>
+    </div></details>
+
+  </section>
+
+  <section class="tema" id="debiles">
+    <span class="section-num">09</span>
+    <h2 class="section-title">Entidades débiles</h2>
+    <p>Una entidad <strong>débil</strong> no se puede identificar por sí sola: necesita a otra, la <strong>fuerte</strong>. La regla: <strong>la clave de la fuerte se copia a la débil y pasa a formar parte de su clave primaria</strong>, junto con su identificador parcial.</p>
+    <h3 class="caso"><span class="n">7.1</span>Edificios y salas</h3>
+    <div class="enun"><span class="lbl">Enunciado</span>Un edificio tiene salas numeradas. Cada edificio tiene su sala 1, su sala 2&hellip;: el número de sala solo es único <em>dentro de su edificio</em>.</div>
+    <div class="paso"><div class="paso-n">1</div><div class="paso-body"><p class="paso-t">Dibujamos</p>
+    <div class="diagram">
+      <svg viewBox="0 0 600 150" font-family="IBM Plex Sans, sans-serif">
+        <line x1="100" y1="85" x2="54" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="140" y1="85" x2="186" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="460" y1="85" x2="414" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="500" y1="85" x2="546" y2="53" stroke="var(--muted)" stroke-width="1.2"/>
+        <line x1="180" y1="108" x2="234" y2="108" stroke="var(--ink)" stroke-width="1.5"/>
+        <line x1="366" y1="108" x2="420" y2="108" stroke="var(--ink)" stroke-width="1.5"/>
+        <rect x="60" y="85" width="120" height="46" rx="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="120" y="113" text-anchor="middle" font-size="14"  fill="var(--ink)">Edificio</text>
+        <rect x="420" y="85" width="120" height="46" rx="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <rect x="424" y="89" width="112" height="38" rx="3" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="480" y="113" text-anchor="middle" font-size="14"  fill="var(--ink)">Sala</text>
+        <polygon points="234,108 300,76 366,108 300,140" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+        <polygon points="240,108 300,81 360,108 300,135" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+        <text x="300" y="112" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">Está_en</text>
+        <text x="204" y="100" text-anchor="middle" font-size="13" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace">(1,1)</text>
+        <text x="396" y="100" text-anchor="middle" font-size="13" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace">(1,N)</text>
+        <ellipse cx="54" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="54" y="38" text-anchor="middle" font-size="12" fill="var(--ink)" style="text-decoration:underline;">id_edificio</text>
+        <ellipse cx="186" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="186" y="38" text-anchor="middle" font-size="12" fill="var(--ink)">dirección</text>
+        <ellipse cx="414" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="414" y="38" text-anchor="middle" font-size="12" fill="var(--ink)" style="text-decoration:underline;">nombre_sala</text>
+        <ellipse cx="546" cy="34" rx="52" ry="19" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="546" y="38" text-anchor="middle" font-size="12" fill="var(--ink)">capacidad</text>
+      </svg>
+    </div>
+    <p class="diagram-caption">El doble borde marca la entidad débil (Sala) y su relación.</p>
+    </div></div>
+    <div class="paso"><div class="paso-n">2</div><div class="paso-body"><p class="paso-t">Regla y tablas</p>
+    <p>La sala depende del edificio: copiamos <code class="inline">id_edificio</code> a <code class="inline">Salas</code> y lo metemos <strong>en la PK</strong>, junto a <code class="inline">nombre_sala</code>.</p>
+    <div class="notacion">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="ent">Edificios</span>: (<span class="attr">id_edificio (PK)</span>, <span class="attr">dirección</span>)
+<span class="ent">Salas</span>: (<span class="attr">id_edificio (FK:Edificios)</span>, <span class="attr">nombre_sala</span>, <span class="attr">capacidad</span>, <span class="attr">(PK id_edificio, nombre_sala)</span>)</code></pre>
+    </div>
+    </div></div>
+    <div class="paso"><div class="paso-n">3</div><div class="paso-body"><p class="paso-t">Datos</p>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Edificios</caption><thead><tr><th class="pk"><span class="n">id_edificio</span><small>PK</small></th><th class=""><span class="n">dirección</span></th></tr></thead><tbody><tr><td>A</td><td>C/ Mayor 1</td></tr><tr><td>B</td><td>C/ Sol 22</td></tr></tbody></table></div><div class="rt-wrap"><table class="rt"><caption>Salas</caption><thead><tr><th class="pk"><span class="n">id_edificio</span><small>PK,FK</small></th><th class="pk"><span class="n">nombre_sala</span><small>PK</small></th><th class=""><span class="n">capacidad</span></th></tr></thead><tbody><tr><td>A</td><td>S1</td><td>30</td></tr><tr><td>A</td><td>S2</td><td>25</td></tr><tr><td>B</td><td>S1</td><td>40</td></tr><tr><td>B</td><td>S2</td><td>20</td></tr></tbody></table></div></div>
+    <p>La sala <code class="inline">S1</code> existe en los dos edificios: se repite, pero la pareja <code class="inline">(A, S1)</code> y <code class="inline">(B, S1)</code> es distinta. Sin el edificio, «S1» no dice nada.</p>
+    </div></div>
+    <h3 class="caso"><span class="n">7.2</span>Pedidos y líneas de pedido</h3>
+    <div class="enun"><span class="lbl">Enunciado</span>Un pedido tiene varias líneas (producto y cantidad). Las líneas se numeran 1, 2, 3&hellip; <em>dentro de cada pedido</em>.</div>
+    <div class="paso"><div class="paso-n">1</div><div class="paso-body"><p class="paso-t">Tablas</p>
+    <div class="notacion">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="ent">Pedidos</span>: (<span class="attr">num_pedido (PK)</span>, <span class="attr">fecha</span>)
+<span class="ent">Lineas_pedido</span>: (<span class="attr">num_pedido (FK:Pedidos)</span>, <span class="attr">num_linea</span>, <span class="attr">producto</span>, <span class="attr">cantidad</span>, <span class="attr">(PK num_pedido, num_linea)</span>)</code></pre>
+    </div>
+    </div></div>
+    <div class="paso"><div class="paso-n">2</div><div class="paso-body"><p class="paso-t">Datos</p>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Pedidos</caption><thead><tr><th class="pk"><span class="n">num_pedido</span><small>PK</small></th><th class=""><span class="n">fecha</span></th></tr></thead><tbody><tr><td>P1</td><td>2025-01-10</td></tr><tr><td>P2</td><td>2025-01-11</td></tr></tbody></table></div><div class="rt-wrap"><table class="rt"><caption>Lineas_pedido</caption><thead><tr><th class="pk"><span class="n">num_pedido</span><small>PK,FK</small></th><th class="pk"><span class="n">num_linea</span><small>PK</small></th><th class=""><span class="n">producto</span></th><th class=""><span class="n">cantidad</span></th></tr></thead><tbody><tr><td>P1</td><td>1</td><td>Teclado</td><td>1</td></tr><tr><td>P1</td><td>2</td><td>Ratón</td><td>2</td></tr><tr><td>P1</td><td>3</td><td>Alfombrilla</td><td>1</td></tr><tr><td>P2</td><td>1</td><td>Monitor</td><td>1</td></tr></tbody></table></div></div>
+    <p>Cada pedido numera sus líneas desde 1. La línea 1 de P1 y la línea 1 de P2 son distintas: solo se distinguen con el pedido delante.</p>
+    </div></div>
+    <details class="tarea"><summary>Hazlo tú &middot; Libros y capítulos</summary><div class="tarea-body">
+    <p>Un libro tiene capítulos numerados (capítulo 1, 2, 3&hellip;) con un título. El capítulo 1 existe en todos los libros. Escribe las tablas y 4 capítulos de ejemplo de 2 libros.</p>
+    <div class="notacion">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="ent">Libros</span>: (<span class="attr">cod_libro (PK)</span>, <span class="attr">título</span>)
+<span class="ent">Capitulos</span>: (<span class="attr">cod_libro (FK:Libros)</span>, <span class="attr">num_capitulo</span>, <span class="attr">titulo_cap</span>, <span class="attr">(PK cod_libro, num_capitulo)</span>)</code></pre>
+    </div>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Libros</caption><thead><tr><th class="pk"><span class="n">cod_libro</span><small>PK</small></th><th class=""><span class="n">título</span></th></tr></thead><tbody><tr><td>1</td><td>Dune</td></tr><tr><td>2</td><td>1984</td></tr></tbody></table></div><div class="rt-wrap"><table class="rt"><caption>Capitulos</caption><thead><tr><th class="pk"><span class="n">cod_libro</span><small>PK,FK</small></th><th class="pk"><span class="n">num_capitulo</span><small>PK</small></th><th class=""><span class="n">titulo_cap</span></th></tr></thead><tbody><tr><td>1</td><td>1</td><td>Arrakis</td></tr><tr><td>1</td><td>2</td><td>Los Atreides</td></tr><tr><td>2</td><td>1</td><td>La Casa Grande</td></tr><tr><td>2</td><td>2</td><td>Winston</td></tr></tbody></table></div></div>
+    <p>El capítulo 1 existe en los dos libros. La PK son <strong>libro + número de capítulo</strong>.</p>
+    </div></details>
+
+  </section>
+
+  <section class="tema" id="resumen">
+    <span class="section-num">10</span>
+    <h2 class="section-title">Resumen y ejercicios finales</h2>
+    <p>Una tabla para tenerla delante cada vez que pases un E/R a tablas:</p>
+    <table class="tabla-cardinalidad chuleta">
+      <thead>
+      <tr><th>Relación</th><th>Qué miro</th><th>Qué hago</th><th>Clave primaria</th></tr>
+      </thead>
+      <tbody>
+      <tr><td><strong>N:M</strong></td><td>Máximo N en los dos lados</td><td>Tabla nueva con las dos FK</td><td>Las dos juntas (+ algo si se repite)</td></tr>
+      <tr><td><strong>1:N</strong></td><td>Mínimo del lado «uno» = <strong>1</strong></td><td>Copiar su PK como FK al lado N</td><td>La del lado N (sin cambios)</td></tr>
+      <tr><td><strong>1:N</strong></td><td>Mínimo del lado «uno» = <strong>0</strong></td><td>Tabla nueva con las dos FK</td><td>Solo la del lado N</td></tr>
+      <tr><td><strong>1:1</strong></td><td>(1,1)&ndash;(1,1)</td><td>Una tabla, o dos con FK única</td><td>La de cada tabla</td></tr>
+      <tr><td><strong>1:1</strong></td><td>(1,1)&ndash;(0,1)</td><td>PK del obligatorio como FK (U) en el opcional</td><td>La de cada tabla</td></tr>
+      <tr><td><strong>1:1</strong></td><td>(0,1)&ndash;(0,1)</td><td>Tabla nueva; una FK es PK, la otra (U)</td><td>Una de las dos FK</td></tr>
+      <tr><td><strong>Reflexiva</strong></td><td>La misma entidad a los dos lados</td><td>La regla que toque, con dos FK a la misma tabla</td><td>Según el caso</td></tr>
+      <tr><td><strong>Herencia</strong></td><td>Total/exclusiva, atributos distintos</td><td>Una tabla; quitar el supertipo; o 1:1 con cada subtipo</td><td>La del supertipo</td></tr>
+      <tr><td><strong>Ternaria</strong></td><td>Hay algún «1»?</td><td>Tabla nueva con las tres FK</td><td>Todas (o todas menos la del «1»)</td></tr>
+      <tr><td><strong>Débil</strong></td><td>No se identifica sola</td><td>Copiar la clave de la fuerte a la débil</td><td>La de la fuerte + el identificador parcial</td></tr>
+      </tbody>
+    </table>
+    <div class="checkpoint">
+      <div class="checkpoint-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg> Las cuatro preguntas que sirven siempre</div>
+      <p>1) &iquest;Cuántos de cada lado? (cardinalidades) &nbsp; 2) &iquest;Es 1:N, N:M o 1:1? &nbsp; 3) &iquest;Qué mínimo tiene el lado «uno»? &nbsp; 4) &iquest;Qué clave primaria necesita cada tabla? Y al terminar: <strong>rellena 3 o 4 filas</strong>; si los datos no cuadran, el diseño tiene un fallo.</p>
+    </div>
+    <h3 class="caso"><span class="n">8</span>Dos ejercicios para practicar todo junto</h3>
+    <details class="tarea"><summary>Ejercicio A &middot; Tienda online</summary><div class="tarea-body">
+    <p>Un <strong>cliente</strong> hace varios <strong>pedidos</strong> (cada pedido es de un solo cliente). Un pedido contiene varios <strong>productos</strong> y un producto puede estar en muchos pedidos; de cada producto en un pedido se guarda la <strong>cantidad</strong>. Dibuja el E/R, escribe las tablas y rellénalas con 2 clientes, 3 productos y 2 pedidos.</p>
+    <p>Cliente <code class="inline">(1,1)</code> &ndash; Pedido <code class="inline">(0,N)</code>: 1:N obligatoria &rarr; se propaga <code class="inline">cod_cliente</code>. Pedido &ndash; Producto: N:M &rarr; tabla nueva <code class="inline">Lineas</code> con la <strong>cantidad</strong>.</p>
+    <div class="notacion">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="ent">Clientes</span>: (<span class="attr">cod_cliente (PK)</span>, <span class="attr">nombre</span>)
+<span class="ent">Productos</span>: (<span class="attr">cod_prod (PK)</span>, <span class="attr">nombre</span>, <span class="attr">precio</span>)
+<span class="ent">Pedidos</span>: (<span class="attr">num_pedido (PK)</span>, <span class="attr">fecha</span>, <span class="attr">cod_cliente (FK:Clientes)</span>)
+<span class="ent">Lineas</span>: (<span class="attr">num_pedido (FK:Pedidos)</span>, <span class="attr">cod_prod (FK:Productos)</span>, <span class="attr">cantidad</span>, <span class="attr">(PK num_pedido, cod_prod)</span>)</code></pre>
+    </div>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Clientes</caption><thead><tr><th class="pk"><span class="n">cod_cliente</span><small>PK</small></th><th class=""><span class="n">nombre</span></th></tr></thead><tbody><tr><td>1</td><td>Ana</td></tr><tr><td>2</td><td>Luis</td></tr></tbody></table></div><div class="rt-wrap"><table class="rt"><caption>Productos</caption><thead><tr><th class="pk"><span class="n">cod_prod</span><small>PK</small></th><th class=""><span class="n">nombre</span></th><th class=""><span class="n">precio</span></th></tr></thead><tbody><tr><td>TEC</td><td>Teclado</td><td>25</td></tr><tr><td>RAT</td><td>Ratón</td><td>12</td></tr><tr><td>MON</td><td>Monitor</td><td>150</td></tr></tbody></table></div><div class="rt-wrap"><table class="rt"><caption>Pedidos</caption><thead><tr><th class="pk"><span class="n">num_pedido</span><small>PK</small></th><th class=""><span class="n">fecha</span></th><th class="fk"><span class="n">cod_cliente</span><small>FK</small></th></tr></thead><tbody><tr><td>P1</td><td>2025-01-10</td><td>1</td></tr><tr><td>P2</td><td>2025-01-12</td><td>2</td></tr></tbody></table></div></div>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Lineas</caption><thead><tr><th class="pk"><span class="n">num_pedido</span><small>PK,FK</small></th><th class="pk"><span class="n">cod_prod</span><small>PK,FK</small></th><th class=""><span class="n">cantidad</span></th></tr></thead><tbody><tr><td>P1</td><td>TEC</td><td>1</td></tr><tr><td>P1</td><td>RAT</td><td>2</td></tr><tr><td>P2</td><td>MON</td><td>1</td></tr><tr><td>P2</td><td>TEC</td><td>1</td></tr></tbody></table></div></div>
+    </div></details>
+    <details class="tarea"><summary>Ejercicio B &middot; Mini red social</summary><div class="tarea-body">
+    <p>Un <strong>usuario</strong> escribe varias <strong>publicaciones</strong> (cada una tiene un solo autor). Los usuarios pueden dar <em>me gusta</em> a publicaciones (con fecha) y <strong>seguir</strong> a otros usuarios. Dibuja, escribe las tablas y rellénalas con 3 usuarios y 2 publicaciones.</p>
+    <p>Usuario &ndash; Publicación: 1:N obligatoria (toda publicación tiene autor) &rarr; propagar. Usuario &ndash; Publicación (<em>me gusta</em>): N:M &rarr; tabla nueva. Usuario &ndash; Usuario (<em>sigue a</em>): N:N reflexiva &rarr; tabla nueva con dos FK a <code class="inline">Usuarios</code>.</p>
+    <div class="notacion">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="ent">Usuarios</span>: (<span class="attr">id_usuario (PK)</span>, <span class="attr">nombre</span>)
+<span class="ent">Publicaciones</span>: (<span class="attr">id_pub (PK)</span>, <span class="attr">texto</span>, <span class="attr">id_autor (FK:Usuarios)</span>)
+<span class="ent">Megusta</span>: (<span class="attr">id_usuario (FK:Usuarios)</span>, <span class="attr">id_pub (FK:Publicaciones)</span>, <span class="attr">fecha</span>, <span class="attr">(PK id_usuario, id_pub)</span>)
+<span class="ent">Sigue</span>: (<span class="attr">id_seguidor (FK:Usuarios)</span>, <span class="attr">id_seguido (FK:Usuarios)</span>, <span class="attr">(PK id_seguidor, id_seguido)</span>)</code></pre>
+    </div>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Usuarios</caption><thead><tr><th class="pk"><span class="n">id_usuario</span><small>PK</small></th><th class=""><span class="n">nombre</span></th></tr></thead><tbody><tr><td>1</td><td>Ana</td></tr><tr><td>2</td><td>Luis</td></tr><tr><td>3</td><td>Marta</td></tr></tbody></table></div><div class="rt-wrap"><table class="rt"><caption>Publicaciones</caption><thead><tr><th class="pk"><span class="n">id_pub</span><small>PK</small></th><th class=""><span class="n">texto</span></th><th class="fk"><span class="n">id_autor</span><small>FK</small></th></tr></thead><tbody><tr><td>10</td><td>Hola mundo</td><td>1</td></tr><tr><td>11</td><td>Mi gato</td><td>3</td></tr></tbody></table></div></div>
+    <div class="rt-row"><div class="rt-wrap"><table class="rt"><caption>Megusta</caption><thead><tr><th class="pk"><span class="n">id_usuario</span><small>PK,FK</small></th><th class="pk"><span class="n">id_pub</span><small>PK,FK</small></th><th class=""><span class="n">fecha</span></th></tr></thead><tbody><tr><td>2</td><td>10</td><td>2025-03-01</td></tr><tr><td>3</td><td>10</td><td>2025-03-01</td></tr><tr><td>1</td><td>11</td><td>2025-03-02</td></tr></tbody></table></div><div class="rt-wrap"><table class="rt"><caption>Sigue</caption><thead><tr><th class="pk"><span class="n">id_seguidor</span><small>PK,FK</small></th><th class="pk"><span class="n">id_seguido</span><small>PK,FK</small></th></tr></thead><tbody><tr><td>2</td><td>1</td></tr><tr><td>3</td><td>1</td></tr><tr><td>1</td><td>3</td></tr></tbody></table></div></div>
+    </div></details>
+
+  </section>
+
+  <footer class="end">
+    Siguiente paso: llevar estas tablas a SQL (<code class="inline">CREATE TABLE</code>, claves primarias y ajenas). La teoría completa de cada regla está en <a href="teoria-modelo-relacional.html">Diseño lógico: del modelo E/R al modelo relacional</a>.
+  </footer>
+
+</div>
