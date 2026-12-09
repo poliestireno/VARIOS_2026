@@ -1,4 +1,4 @@
-<title>Funciones en Python</title>
+<title>Funciones + Turtle en Python</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -604,11 +604,12 @@
 
   <header class="top">
     <span class="eyebrow">RA3 &middot; Teoría</span>
-    <h1>Funciones en Python</h1>
-    <p class="lede">Cómo dividir un programa en bloques reutilizables: definición y llamada de funciones, parámetros, retorno de valores, funciones lambda, y cómo organizar el código en módulos independientes.</p>
+    <h1>Funciones + Turtle en Python</h1>
+    <p class="lede">Cómo dividir un programa en bloques reutilizables: definición y llamada de funciones, parámetros, retorno de valores, funciones lambda, cómo organizar el código en módulos independientes, y bucles <code class="inline">for</code> practicados dibujando con Turtle.</p>
     <div class="meta-row">
       <span class="meta-chip">RA3</span>
       <span class="meta-chip">Programación modular</span>
+      <span class="meta-chip">Turtle</span>
     </div>
     <p style="margin-top:16px;"><a href="index.html" style="color:var(--accent-2);font-family:'IBM Plex Mono',monospace;font-size:13px;text-decoration:none;">&larr; Volver al índice del módulo</a></p>
   </header>
@@ -623,6 +624,7 @@
       <li><a href="#retorno">Uso del retorno</a></li>
       <li><a href="#lambda">Funciones lambda</a></li>
       <li><a href="#modularidad">Modularidad</a></li>
+      <li><a href="#turtle">Bucles <code class="inline">for</code> con Turtle</a></li>
       <li><a href="#ejercicio-funciones">Ejercicio</a></li>
     </ol>
   </nav>
@@ -898,6 +900,91 @@ fecha = datetime.datetime(<span class="hl">2025</span>, <span class="hl">5</span
 print(<span class="str">"Fecha personalizada:"</span>, fecha.strftime(<span class="str">"%d/%m/%Y"</span>))</code></pre>
     </div>
     <p class="small" style="color:var(--muted);font-size:13.5px;"><code class="inline">datetime</code> gestiona fechas: <code class="inline">datetime.now()</code> da la fecha y hora actuales, el constructor <code class="inline">datetime(año, mes, día)</code> crea una fecha concreta, y <code class="inline">strftime()</code> la formatea como texto.</p>
+  </section>
+
+  <section class="tema" id="turtle">
+    <span class="section-num">04</span>
+    <h2 class="section-title">Bucles <code class="inline">for</code> con Turtle</h2>
+    <p><strong>Turtle</strong> es un módulo de la librería estándar de Python que dibuja en pantalla moviendo una &ldquo;tortuga&rdquo; con un lápiz: <code class="inline">forward(n)</code> avanza, <code class="inline">right(grados)</code> y <code class="inline">left(grados)</code> giran, y <code class="inline">penup()</code> / <code class="inline">pendown()</code> levantan o bajan el lápiz. Es ideal para ver con los ojos qué hace un bucle: cada vuelta del <code class="inline">for</code> añade un trozo al dibujo. No hay que instalar nada: basta con <code class="inline">import turtle</code>. La última línea, <code class="inline">turtle.done()</code>, mantiene la ventana abierta hasta que se cierra a mano.</p>
+    <p>Los tres ejemplos van de menos a más: primero un <code class="inline">for</code> simple, después un <code class="inline">for</code> dentro de una función, y por último un <code class="inline">for</code> que llama a otra función con un <code class="inline">for</code> dentro. Se ejecutan en clase uno tras otro, cambiando los números para ver qué ocurre.</p>
+
+    <h3 style="font-family:'Lexend',sans-serif;font-weight:600;font-size:1.05rem;margin:24px 0 6px;">Ejemplo 1 &mdash; Un cuadrado con <code class="inline">for</code></h3>
+    <p>Un cuadrado son 4 veces &ldquo;avanzar y girar 90°&rdquo;. En vez de escribir esas dos líneas cuatro veces, se repiten con <code class="inline">for i in range(4)</code>.</p>
+    <div class="code-panel">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="kw">import</span> turtle
+
+t = turtle.Turtle()
+
+<span class="kw">for</span> i <span class="kw">in</span> range(<span class="hl">4</span>):      <span class="com"># se repite 4 veces</span>
+    t.forward(<span class="hl">100</span>)      <span class="com"># avanza 100 píxeles</span>
+    t.right(<span class="hl">90</span>)         <span class="com"># gira 90 grados a la derecha</span>
+
+turtle.done()</code></pre>
+    </div>
+    <div class="checkpoint"><div class="checkpoint-title">Prueba tú</div><p>Cambia <code class="inline">range(4)</code> por <code class="inline">range(3)</code> y el giro de 90 por 120: ahora dibuja un triángulo. ¿Qué pasa con <code class="inline">range(8)</code> y giro de 45?</p></div>
+
+    <h3 style="font-family:'Lexend',sans-serif;font-weight:600;font-size:1.05rem;margin:24px 0 6px;">Ejemplo 2 &mdash; Polígonos con una función</h3>
+    <p>Todos los polígonos regulares se dibujan igual: tantas repeticiones como lados, girando <code class="inline">360 / lados</code> grados en cada esquina. Se mete esa idea en una función con dos parámetros y se llama desde otro <code class="inline">for</code>, que recorre de 3 a 8 lados con <code class="inline">range(3, 9)</code> (el 9 no se incluye).</p>
+    <div class="code-panel">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="kw">import</span> turtle
+
+t = turtle.Turtle()
+t.speed(<span class="hl">0</span>)
+
+<span class="kw">def</span> poligono(lados, longitud):
+    angulo = <span class="hl">360</span> / lados
+    <span class="kw">for</span> i <span class="kw">in</span> range(lados):
+        t.forward(longitud)
+        t.right(angulo)
+
+<span class="com"># del triángulo (3 lados) al octógono (8 lados)</span>
+<span class="kw">for</span> lados <span class="kw">in</span> range(<span class="hl">3</span>, <span class="hl">9</span>):
+    poligono(lados, <span class="hl">80</span>)
+
+turtle.done()</code></pre>
+    </div>
+    <div class="checkpoint"><div class="checkpoint-title">Observa</div><p>Los polígonos salen apilados porque la tortuga acaba cada uno donde empezó, mirando a la misma dirección. Prueba a cambiar la longitud, o a añadir <code class="inline">t.left(10)</code> tras cada llamada.</p></div>
+
+    <h3 style="font-family:'Lexend',sans-serif;font-weight:600;font-size:1.05rem;margin:24px 0 6px;">Ejemplo 3 &mdash; Rosetón de colores</h3>
+    <p>Aquí el <code class="inline">for</code> exterior repite 36 veces: elige un color de la lista, dibuja un cuadrado (llamando a la función, que tiene su propio <code class="inline">for</code>) y gira 10°. Como 36 × 10 = 360, el dibujo se cierra. El operador <code class="inline">%</code> (resto) hace que los colores se repitan cíclicamente: <code class="inline">i % len(colores)</code> vale 0, 1, 2, 3, 4, 5, 0, 1&hellip;</p>
+    <div class="code-panel">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="kw">import</span> turtle
+
+t = turtle.Turtle()
+t.speed(<span class="hl">0</span>)
+
+colores = [<span class="str">"red"</span>, <span class="str">"orange"</span>, <span class="str">"gold"</span>, <span class="str">"green"</span>, <span class="str">"blue"</span>, <span class="str">"purple"</span>]
+
+<span class="kw">def</span> cuadrado(lado):
+    <span class="kw">for</span> i <span class="kw">in</span> range(<span class="hl">4</span>):
+        t.forward(lado)
+        t.right(<span class="hl">90</span>)
+
+<span class="com"># 36 cuadrados girados 10 grados cada uno: 36 x 10 = 360</span>
+<span class="kw">for</span> i <span class="kw">in</span> range(<span class="hl">36</span>):
+    t.color(colores[i % len(colores)])
+    cuadrado(<span class="hl">100</span>)
+    t.right(<span class="hl">10</span>)
+
+turtle.done()</code></pre>
+    </div>
+    <div class="checkpoint"><div class="checkpoint-title">Prueba tú</div><p>Cambia <code class="inline">36</code> y <code class="inline">10</code> por <code class="inline">72</code> y <code class="inline">5</code>, o por <code class="inline">18</code> y <code class="inline">20</code>. Siempre que repeticiones × giro = 360 el dibujo se cierra.</p></div>
+
+    <h3 style="font-family:'Lexend',sans-serif;font-weight:600;font-size:1.05rem;margin:24px 0 6px;">Ejercicio para clase &mdash; Tablero de ajedrez</h3>
+    <p>Dibuja con Turtle un <strong>tablero de ajedrez de 8 × 8 casillas</strong>, alternando casillas blancas y negras (con el borde negro, para que se vean las blancas), con estas condiciones:</p>
+    <ul>
+      <li>Una función <code class="inline">cuadrado(lado, color)</code> que dibuje <strong>una</strong> casilla rellena del color indicado.</li>
+      <li>Dos bucles <code class="inline">for</code> anidados (filas y columnas) que coloquen cada casilla en su sitio.</li>
+      <li>El tablero debe quedar centrado en la ventana y sin trazos que unan unas casillas con otras.</li>
+      <li>El tamaño de casilla debe estar en una sola variable, de modo que cambiando un número cambie todo el tablero.</li>
+    </ul>
+    <div class="checkpoint"><div class="checkpoint-title">Pistas</div>
+      <p>1) Para rellenar: <code class="inline">t.color("black", "white")</code>, <code class="inline">t.begin_fill()</code> &hellip; <code class="inline">t.end_fill()</code>. 2) Para saltar a una posición sin dibujar: <code class="inline">t.penup()</code>, <code class="inline">t.goto(x, y)</code>, <code class="inline">t.pendown()</code>. 3) La posición de cada casilla sale de <code class="inline">fila</code> y <code class="inline">columna</code> multiplicadas por el lado. 4) Casilla blanca o negra: mira si <code class="inline">(fila + columna) % 2</code> vale 0 o 1.</p>
+    </div>
+    <p><strong>Ampliación opcional:</strong> añade al tablero un marco exterior, o dibuja en cada casilla negra un círculo (ficha) con <code class="inline">t.circle()</code> en las tres primeras filas.</p>
   </section>
 
   <section class="tema" id="ejercicio-funciones">
