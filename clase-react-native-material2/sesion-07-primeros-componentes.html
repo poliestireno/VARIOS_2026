@@ -451,6 +451,12 @@
     content: "▾ ";
   }
 
+  .lineas { list-style: none; margin: 10px 0 14px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .lineas li { font-size: 14.5px; padding: 8px 12px; border-left: 3px solid var(--line); background: var(--surface); border-radius: 0 8px 8px 0; }
+  table.tabla-v { border-collapse: collapse; width: 100%; margin: 10px 0 14px; font-size: 14px; }
+  table.tabla-v th, table.tabla-v td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  table.tabla-v th { background: var(--line-soft); font-family: "Lexend", sans-serif; font-size: 13px; }
+
   .trouble {
     display: flex;
     flex-direction: column;
@@ -1118,22 +1124,280 @@
     <div class="callout">
       <div class="callout-title">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-        Reto extra
+        Reto extra: foto y estrella, paso a paso
       </div>
-      <p>Añade una prop <code class="inline">foto</code> con una URL y muestra una <code class="inline">&lt;img&gt;</code> en la tarjeta (búscate avatares de prueba en <code class="inline">https://i.pravatar.cc/150?img=N</code>).</p>
-      <p>Añade una prop booleana <code class="inline">destacado</code> y, cuando sea <code class="inline">true</code>, muestra una estrella ⭐ junto al nombre usando un <code class="inline">{{destacado &amp;&amp; &lt;span&gt;⭐&lt;/span&gt;}}</code> dentro del JSX.</p>
-      <details class="solucion">
-          <summary>Ver solución</summary>
-          <div class="code-panel">
+      <p>Vamos a ampliar la tarjeta con dos cosas: una <strong>foto</strong> (una prop de texto con una URL, que se muestra con <code class="inline">&lt;img&gt;</code>) y una <strong>estrella ⭐</strong> junto al nombre cuando la persona sea &laquo;destacada&raquo; (una prop booleana que se pinta con <code class="inline">&amp;&amp;</code>). Para buscar fotos de prueba usa <code class="inline">https://i.pravatar.cc/150?img=N</code> cambiando la <code class="inline">N</code> por un número del 1 al 70.</p>
+      <p>Cada paso explica <strong>línea a línea</strong> qué hace el código, incluso lo que ya vimos antes. Teclea tú el código en vez de copiarlo: se aprende mucho más.</p>
+    </div>
+
+    <div class="step">
+      <div class="step-chip">5</div>
+      <div class="step-body">
+        <h3>Reto extra A &mdash; Añade una <code class="inline">foto</code> a la tarjeta</h3>
+<p>Vamos a añadir la foto en <strong>cinco pasos pequeños</strong>, siempre en este orden. Fíjate en que cada prop nueva obliga a tocar <strong>cuatro sitios</strong>: <strong>(1)</strong> el tipo, <strong>(2)</strong> los parámetros de la función, <strong>(3)</strong> el JSX que se pinta, y <strong>(4)</strong> los datos y el sitio donde se pasa la prop. Si te olvidas de uno, no funciona. Este esquema vale para <em>cualquier</em> prop de cualquier componente.</p>
+<div class="substep">
+<div class="substep-chip">A1</div>
+<div style="min-width:0;flex:1">
+<h4>Primer sitio: el tipo. Decimos que existe la prop <code class="inline">foto</code></h4>
+<p>Partimos de este tipo (el que escribiste en el paso 1). Añade la línea marcada:</p><div class="code-panel">
 <div class="term-bar"><span></span><span></span><span></span></div>
-<pre><code><span class="kw">type</span> <span class="tag">TarjetaPerfilProps</span> = {
+<pre><code><span class="kw">type</span> TarjetaPerfilProps = {
+  nombre: string;
+  rol: string;
+  foto: string;   <span class="com">// &lt;-- línea nueva</span>
+};</code></pre>
+</div><ul class="lineas">
+<li><code class="inline">type TarjetaPerfilProps = {</code> &mdash; «Voy a definir un <strong>tipo</strong> que se llama <code class="inline">TarjetaPerfilProps</code>». Un tipo es una <strong>lista de lo que debe traer</strong> algo; aquí, la lista de props que acepta la tarjeta. Las llaves <code class="inline">{ }</code> encierran esa lista.</li>
+<li><code class="inline">nombre: string;</code> &mdash; la tarjeta necesita una prop llamada <code class="inline">nombre</code> y debe ser <strong>texto</strong> (<code class="inline">string</code>). El <code class="inline">;</code> separa un dato del siguiente.</li>
+<li><code class="inline">rol: string;</code> &mdash; igual: una prop <code class="inline">rol</code> que es texto. Estas dos ya las teníamos.</li>
+<li><code class="inline">foto: string;</code> &mdash; <strong>la nueva</strong>. Será la dirección web (URL) de la imagen, y una URL es texto, por eso <code class="inline">string</code>. Al no llevar interrogación es <strong>obligatoria</strong>: si alguien usa la tarjeta sin foto, TypeScript lo marcará en rojo.</li>
+<li><code class="inline">// &lt;-- línea nueva</code> &mdash; todo lo que va detrás de <code class="inline">//</code> es un <strong>comentario</strong>: React lo ignora, es solo una nota para ti.</li>
+</ul>
+</div>
+</div><div class="substep">
+<div class="substep-chip">A2</div>
+<div style="min-width:0;flex:1">
+<h4>Segundo sitio: la función recibe la prop</h4>
+<p>El tipo solo <em>declara</em> la prop; ahora hay que <em>recogerla</em> en la función. Añade <code class="inline">foto</code> dentro de las llaves de los parámetros:</p><div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code><span class="kw">function</span> TarjetaPerfil({ nombre, rol, foto }: TarjetaPerfilProps) {</code></pre>
+</div><ul class="lineas">
+<li><code class="inline">function TarjetaPerfil(</code> &mdash; creo un componente (que no es más que una función) llamado <code class="inline">TarjetaPerfil</code>. Se escribe con <strong>mayúscula inicial</strong>: así React sabe que es un componente y no una etiqueta HTML normal.</li>
+<li><code class="inline">{ nombre, rol, foto }</code> &mdash; React llama a la función pasándole <strong>un solo paquete</strong> con todas las props, y estas llaves lo <strong>desempaquetan</strong> en variables sueltas (se llama <em>desestructurar</em>). Es lo mismo que escribir <code class="inline">props.nombre</code>, <code class="inline">props.rol</code> y <code class="inline">props.foto</code> pero más corto. Los nombres tienen que coincidir <strong>exactamente</strong> con los del tipo.</li>
+<li><code class="inline">: TarjetaPerfilProps</code> &mdash; &laquo;y el paquete cumple el tipo que definimos arriba&raquo;. Gracias a esto el editor te avisa si te equivocas de nombre o de tipo.</li>
+<li><code class="inline">{</code> &mdash; abre el cuerpo de la función: lo que hay dentro es lo que hace el componente.</li>
+</ul>
+</div>
+</div><div class="substep">
+<div class="substep-chip">A3</div>
+<div style="min-width:0;flex:1">
+<h4>Tercer sitio: el JSX pinta la imagen</h4>
+<p>Ahora sí la usamos. Pon la imagen <strong>encima del nombre</strong>, dentro del <code class="inline">div</code>:</p><div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code><span class="kw">function</span> TarjetaPerfil({ nombre, rol, foto }: TarjetaPerfilProps) {
+  <span class="kw">return</span> (
+    &lt;<span class="tag">div</span> <span class="prop">className</span>=<span class="str">"tarjeta"</span>&gt;
+      &lt;<span class="tag">img</span> <span class="prop">src</span>={foto} <span class="prop">alt</span>={nombre} <span class="prop">width</span>={80} <span class="prop">height</span>={80} /&gt;
+      &lt;<span class="tag">h3</span>&gt;{nombre}&lt;/<span class="tag">h3</span>&gt;
+      &lt;<span class="tag">p</span>&gt;{rol}&lt;/<span class="tag">p</span>&gt;
+    &lt;/<span class="tag">div</span>&gt;
+  );
+}</code></pre>
+</div><ul class="lineas">
+<li><code class="inline">return (</code> &mdash; una función de componente tiene que <strong>devolver</strong> lo que quiere pintar. El paréntesis permite escribir el HTML en varias líneas sin problemas.</li>
+<li><code class="inline">&lt;div className="tarjeta"&gt;</code> &mdash; la caja contenedora. Es <code class="inline">className</code> y no <code class="inline">class</code> porque en JSX <code class="inline">class</code> ya es una palabra reservada de JavaScript. Todo el contenido va <strong>dentro</strong> de un único elemento padre.</li>
+<li><code class="inline">&lt;img ... /&gt;</code> &mdash; una imagen. No tiene contenido dentro, así que se <strong>cierra a sí misma</strong> con <code class="inline">/></code> (en JSX es obligatorio cerrar todas las etiquetas).</li>
+<li><code class="inline">src={foto}</code> &mdash; &laquo;de dónde sale la imagen&raquo;. Las llaves significan <strong>&laquo;aquí va una variable de JavaScript&raquo;</strong>: usa el valor de <code class="inline">foto</code>, o sea la URL. Si pusieras <code class="inline">src="foto"</code> (comillas) buscaría una imagen cuya dirección es literalmente la palabra <em>foto</em> y no se vería nada.</li>
+<li><code class="inline">alt={nombre}</code> &mdash; el <strong>texto alternativo</strong>: lo lee un lector de pantalla y es lo que se ve si la imagen no carga. Reutilizamos el nombre de la persona, que describe bien la foto.</li>
+<li><code class="inline">width={80} height={80}</code> &mdash; tamaño de la imagen en píxeles. Los números también van entre llaves (es JavaScript, no texto), por eso no llevan comillas.</li>
+<li><code class="inline">&lt;h3&gt;{nombre}&lt;/h3&gt; y &lt;p&gt;{rol}&lt;/p&gt;</code> &mdash; igual que antes: entre llaves se pinta el valor de la variable en esa posición.</li>
+</ul>
+</div>
+</div><div class="substep">
+<div class="substep-chip">A4</div>
+<div style="min-width:0;flex:1">
+<h4>Cuarto sitio: los datos llevan la URL de cada foto</h4>
+<p>Un componente solo pinta lo que le dan. Añade la propiedad <code class="inline">foto</code> a cada persona del array:</p><div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code><span class="kw">const</span> personas = [
+  { id: 1, nombre: <span class="str">"Marta López"</span>, rol: <span class="str">"Diseñadora UX"</span>,
+    foto: <span class="str">"https://i.pravatar.cc/150?img=1"</span> },
+  { id: 2, nombre: <span class="str">"Carlos Ruiz"</span>, rol: <span class="str">"Desarrollador backend"</span>,
+    foto: <span class="str">"https://i.pravatar.cc/150?img=12"</span> },
+  { id: 3, nombre: <span class="str">"Elena Gómez"</span>, rol: <span class="str">"Product manager"</span>,
+    foto: <span class="str">"https://i.pravatar.cc/150?img=5"</span> },
+  { id: 4, nombre: <span class="str">"Pablo Sanz"</span>, rol: <span class="str">"QA tester"</span>,
+    foto: <span class="str">"https://i.pravatar.cc/150?img=8"</span> },
+];</code></pre>
+</div><ul class="lineas">
+<li><code class="inline">const personas = [</code> &mdash; creo una variable llamada <code class="inline">personas</code> que guarda una <strong>lista</strong> (los corchetes <code class="inline">[ ]</code> son un array). Cada elemento de la lista es una persona.</li>
+<li><code class="inline">{ id: 1, nombre: "Marta López", ... }</code> &mdash; cada persona es un <strong>objeto</strong>: unas llaves con pares <code class="inline">nombre: valor</code> separados por comas. El texto va entre comillas, los números no.</li>
+<li><code class="inline">foto: "https://i.pravatar.cc/150?img=1"</code> &mdash; <strong>propiedad nueva</strong> en cada objeto. <em>pravatar.cc</em> es una web que devuelve fotos de prueba: el número tras <code class="inline">img=</code> (del 1 al 70) elige la cara. Cambia el número y cambia la foto. Pon uno distinto a cada persona.</li>
+<li><code class="inline">,</code> &mdash; no olvides la coma al final de cada línea de un objeto (menos la última, que es opcional) y detrás de cada objeto. Si falta, el editor subraya la línea en rojo.</li>
+</ul>
+</div>
+</div><div class="substep">
+<div class="substep-chip">A5</div>
+<div style="min-width:0;flex:1">
+<h4>Quinto: pasa la prop al usar la tarjeta</h4>
+<p>Último eslabón. Los datos ya tienen la foto, pero hay que <strong>entregársela</strong> a la tarjeta en el <code class="inline">.map()</code>:</p><div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code><span class="kw">function</span> ListaPerfiles() {
+  <span class="kw">return</span> (
+    &lt;<span class="tag">div</span> <span class="prop">className</span>=<span class="str">"lista"</span>&gt;
+      {personas.map((persona) =&gt; (
+        &lt;<span class="tag">TarjetaPerfil</span>
+          <span class="prop">key</span>={persona.id}
+          <span class="prop">nombre</span>={persona.nombre}
+          <span class="prop">rol</span>={persona.rol}
+          <span class="prop">foto</span>={persona.foto}
+        /&gt;
+      ))}
+    &lt;/<span class="tag">div</span>&gt;
+  );
+}</code></pre>
+</div><ul class="lineas">
+<li><code class="inline">personas.map((persona) =&gt; ( ... ))</code> &mdash; recorre la lista: por <strong>cada</strong> persona ejecuta lo que hay tras la flecha <code class="inline">=></code> y junta todos los resultados. Dentro de esa vuelta, <code class="inline">persona</code> es la persona actual.</li>
+<li><code class="inline">&lt;TarjetaPerfil</code> &mdash; por cada persona se crea una tarjeta (usar el componente es escribirlo como una etiqueta).</li>
+<li><code class="inline">key={persona.id}</code> &mdash; la &laquo;matrícula&raquo; que React exige en listas para distinguir unos elementos de otros. Debe ser <strong>única</strong>, por eso usamos el <code class="inline">id</code>. No es una prop de la tarjeta: React se la queda para sí.</li>
+<li><code class="inline">nombre={persona.nombre}  rol={persona.rol}</code> &mdash; le pasamos a la tarjeta, como props, el nombre y el rol de la persona actual. Lo de la izquierda del <code class="inline">=</code> es el <strong>nombre de la prop</strong> (el del tipo); lo de la derecha, el <strong>valor</strong> que sale del objeto.</li>
+<li><code class="inline">foto={persona.foto}</code> &mdash; <strong>la línea nueva</strong>: sin ella, la tarjeta no recibe la foto y TypeScript te marca error ("Property &#39;foto&#39; is missing"), porque la declaramos obligatoria.</li>
+</ul>
+</div>
+</div><div style="margin-top:14px"><div class="checkpoint">
+          <div class="checkpoint-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            Deberías ver esto
+          </div>
+          <p>Cada tarjeta muestra ahora una foto cuadrada de 80&times;80 encima del nombre. Si no se ve ninguna: abre F12 &rarr; pestaña <em>Console</em>/<em>Red</em>; comprueba que la URL empieza por <code class="inline">https://</code>, que tienes conexión y que escribiste <code class="inline">src={foto}</code> (con llaves) y no <code class="inline">src="foto"</code>.</p>
+        </div></div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-chip">6</div>
+      <div class="step-body">
+        <h3>Reto extra B &mdash; Añade la prop <code class="inline">destacado</code> y la estrella</h3>
+<p>Ahora la prop <strong>booleana</strong>. Repetimos el mismo esquema de cuatro sitios, con una novedad: esta prop es <strong>opcional</strong> y se usa para decidir <em>si se pinta algo o no</em>.</p>
+<div class="substep">
+<div class="substep-chip">B1</div>
+<div style="min-width:0;flex:1">
+<h4>Primer sitio: el tipo, con interrogación</h4>
+<p>Añade al tipo una línea más:</p><div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code><span class="kw">type</span> TarjetaPerfilProps = {
+  nombre: string;
+  rol: string;
+  foto: string;
+  destacado?: boolean;   <span class="com">// &lt;-- con interrogación</span>
+};</code></pre>
+</div><ul class="lineas">
+<li><code class="inline">destacado?: boolean;</code> &mdash; una prop llamada <code class="inline">destacado</code> de tipo <code class="inline">boolean</code>: un valor que solo puede ser <code class="inline">true</code> (sí) o <code class="inline">false</code> (no), <strong>sin comillas</strong>.</li>
+<li><code class="inline">?</code> &mdash; la interrogación significa <strong>&laquo;opcional&raquo;</strong>: se puede usar la tarjeta sin pasar esta prop y no pasa nada. Lo normal es que casi nadie sea &laquo;destacado&raquo;, así que no queremos obligar a escribirlo en todos. Cuando no se pasa, la variable vale <code class="inline">undefined</code> (&laquo;sin valor&raquo;).</li>
+</ul>
+</div>
+</div><div class="substep">
+<div class="substep-chip">B2</div>
+<div style="min-width:0;flex:1">
+<h4>Segundo sitio: la función recibe la prop</h4>
+<p>Cambia la primera línea del componente:</p><div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code><span class="kw">function</span> TarjetaPerfil({ nombre, rol, foto, destacado }: TarjetaPerfilProps) {</code></pre>
+</div><p>Igual que con <code class="inline">foto</code>: se añade <code class="inline">destacado</code> a la lista de las llaves para tenerlo disponible dentro de la función. Es el segundo sitio, el que más se olvida.</p>
+</div>
+</div><div class="substep">
+<div class="substep-chip">B3</div>
+<div style="min-width:0;flex:1">
+<h4>Tercer sitio: el JSX pinta la estrella solo si hace falta</h4>
+<p>Sustituye <code class="inline">&lt;h3&gt;{nombre}&lt;/h3&gt;</code> por:</p><div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code>&lt;<span class="tag">h3</span>&gt;
+  {nombre} {destacado &amp;&amp; &lt;<span class="tag">span</span>&gt;⭐&lt;/<span class="tag">span</span>&gt;}
+&lt;/<span class="tag">h3</span>&gt;</code></pre>
+</div><ul class="lineas">
+<li><code class="inline">&lt;h3&gt; ... &lt;/h3&gt;</code> &mdash; el título de la tarjeta. Lo hemos partido en tres líneas para que se lea mejor; en HTML los saltos de línea no cambian el resultado.</li>
+<li><code class="inline">{nombre}</code> &mdash; pinta el nombre, como siempre.</li>
+<li><code class="inline">{destacado &amp;&amp; &lt;span&gt;⭐&lt;/span&gt;}</code> &mdash; la pieza clave. Las llaves <code class="inline">{ }</code> abren un hueco de JavaScript dentro del JSX (<strong>una sola pareja de llaves</strong>, no dos). Dentro va una operación <code class="inline">&amp;&amp;</code>, que se lee &laquo;y&raquo;: <em>&laquo;si lo de la izquierda es verdadero, entonces devuelve lo de la derecha&raquo;</em>.</li>
+<li><code class="inline">&lt;span&gt;⭐&lt;/span&gt;</code> &mdash; la derecha del <code class="inline">&amp;&amp;</code>: una etiqueta <code class="inline">span</code> (un trozo de texto en línea) con la estrella dentro. Se pinta <strong>solo</strong> si <code class="inline">destacado</code> es verdadero.</li>
+</ul><p>Qué pasa en cada caso (así funciona el <code class="inline">&amp;&amp;</code>, que se llama <em>cortocircuito</em>):</p>
+<table class="tabla-v">
+<thead><tr><th>Valor de <code class="inline">destacado</code></th><th>Resultado de la expresión</th><th>Se ve en pantalla</th></tr></thead>
+<tbody>
+<tr><td><code class="inline">true</code> (se pasó <code class="inline">destacado</code> o <code class="inline">destacado={true}</code>)</td><td>devuelve el <code class="inline">&lt;span&gt;⭐&lt;/span&gt;</code></td><td>⭐ junto al nombre</td></tr>
+<tr><td><code class="inline">false</code></td><td>se queda en <code class="inline">false</code> y para ahí</td><td>nada (React no pinta <code class="inline">false</code>)</td></tr>
+<tr><td><code class="inline">undefined</code> (no se pasó)</td><td>se queda en <code class="inline">undefined</code></td><td>nada (React tampoco pinta <code class="inline">undefined</code>)</td></tr>
+</tbody></table>
+<p class="small">Es la forma más corta de decir <em>&laquo;pinta esto solo si se cumple tal cosa&raquo;</em>. En la próxima sesión verás cómo se combina con el estado para que aparezca y desaparezca al hacer clic.</p>
+</div>
+</div><div class="substep">
+<div class="substep-chip">B4</div>
+<div style="min-width:0;flex:1">
+<h4>Cuarto sitio: marca a alguien como destacado en los datos</h4>
+<p>Elige quién lleva la estrella añadiendo <code class="inline">destacado: true</code>:</p><div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code><span class="kw">const</span> personas = [
+  { id: 1, nombre: <span class="str">"Marta López"</span>, rol: <span class="str">"Diseñadora UX"</span>,
+    foto: <span class="str">"https://i.pravatar.cc/150?img=1"</span>, destacado: true },
+  { id: 2, nombre: <span class="str">"Carlos Ruiz"</span>, rol: <span class="str">"Desarrollador backend"</span>,
+    foto: <span class="str">"https://i.pravatar.cc/150?img=12"</span> },
+  { id: 3, nombre: <span class="str">"Elena Gómez"</span>, rol: <span class="str">"Product manager"</span>,
+    foto: <span class="str">"https://i.pravatar.cc/150?img=5"</span>, destacado: true },
+  { id: 4, nombre: <span class="str">"Pablo Sanz"</span>, rol: <span class="str">"QA tester"</span>,
+    foto: <span class="str">"https://i.pravatar.cc/150?img=8"</span> },
+];</code></pre>
+</div><ul class="lineas">
+<li><code class="inline">destacado: true</code> &mdash; solo en Marta y Elena. El <code class="inline">true</code> va <strong>sin comillas</strong>: con comillas (<code class="inline">"true"</code>) sería un texto y TypeScript protestaría porque esperaba un <code class="inline">boolean</code>.</li>
+<li><code class="inline">(Carlos y Pablo sin la propiedad)</code> &mdash; al ser opcional no hace falta ponerla en quien no es destacado: valdrá <code class="inline">undefined</code> y no se pinta nada. También podrías escribir <code class="inline">destacado: false</code> y el resultado sería el mismo.</li>
+</ul>
+</div>
+</div><div class="substep">
+<div class="substep-chip">B5</div>
+<div style="min-width:0;flex:1">
+<h4>Quinto: pasa la prop en el <code class="inline">.map()</code></h4>
+<p>Dentro de <code class="inline">ListaPerfiles</code>, añade una línea a la tarjeta:</p><div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code>&lt;<span class="tag">TarjetaPerfil</span>
+  <span class="prop">key</span>={persona.id}
+  <span class="prop">nombre</span>={persona.nombre}
+  <span class="prop">rol</span>={persona.rol}
+  <span class="prop">foto</span>={persona.foto}
+  <span class="prop">destacado</span>={persona.destacado}
+/&gt;</code></pre>
+</div><p>Última línea nueva: <code class="inline">destacado={persona.destacado}</code>. Para Carlos y Pablo, <code class="inline">persona.destacado</code> no existe y vale <code class="inline">undefined</code>, que es justo lo que queremos. Este es el único cambio en <code class="inline">ListaPerfiles</code>.</p>
+</div>
+</div><div style="margin-top:14px"><div class="checkpoint">
+          <div class="checkpoint-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            Deberías ver esto
+          </div>
+          <p>Marta López y Elena Gómez con una ⭐ al lado del nombre; Carlos Ruiz y Pablo Sanz sin ella. Si ves <code class="inline">true</code> escrito o <code class="inline">false</code>, has puesto la prop dentro de las llaves del texto sin <code class="inline">&amp;&amp;</code>; si no aparece ninguna estrella, revisa que pasas <code class="inline">destacado={persona.destacado}</code> en el <code class="inline">.map()</code>.</p>
+        </div></div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-chip">7</div>
+      <div class="step-body">
+        <h3>Remate: foto redonda con CSS</h3>
+<p>Funciona, pero se puede mejorar: convertir la foto en un avatar redondo. Añade <strong>al final de <code class="inline">src/index.css</code></strong> (sin borrar lo que ya hay):</p><div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code>.tarjeta img {
+  display: block;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  object-fit: cover;
+  margin: 0 0 10px;
+}
+
+.tarjeta h3 span { margin-left: 4px; }</code></pre>
+</div><ul class="lineas">
+<li><code class="inline">.tarjeta img { ... }</code> &mdash; las reglas dentro afectan solo a las <strong>imágenes que estén dentro de una <code class="inline">.tarjeta</code></strong>, no a otras imágenes de la página.</li>
+<li><code class="inline">display: block;</code> &mdash; por defecto una imagen es &laquo;texto en línea&raquo; y deja un huequecito debajo; con <code class="inline">block</code> se comporta como una caja y se coloca bien encima del nombre.</li>
+<li><code class="inline">width: 80px; height: 80px;</code> &mdash; tamaño fijo. Así la foto se ve igual aunque la imagen original sea más grande.</li>
+<li><code class="inline">border-radius: 50%;</code> &mdash; redondea las esquinas al máximo: un cuadrado con el 50&nbsp;% de radio se convierte en un <strong>círculo</strong>, el típico avatar.</li>
+<li><code class="inline">object-fit: cover;</code> &mdash; si la foto no es cuadrada, la <strong>recorta</strong> para llenar el círculo sin deformarse (sin esto se vería estirada).</li>
+<li><code class="inline">margin: 0 0 10px;</code> &mdash; margen de 0 por arriba, derecha e izquierda y 10 píxeles por abajo: separa la foto del nombre.</li>
+<li><code class="inline">.tarjeta h3 span { margin-left: 4px; }</code> &mdash; un pequeño espacio a la izquierda de la estrella. Se aplica al <code class="inline">span</code> que está dentro del <code class="inline">h3</code> de la tarjeta.</li>
+</ul>
+
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-chip">&#10003;</div>
+      <div class="step-body">
+        <h3>Terminado: el código completo y los errores típicos</h3>
+<p>Si te has perdido por el camino, aquí tienes los dos archivos <strong>completos</strong>. Compara el tuyo con este, línea a línea.</p>
+<details class="solucion">
+<summary>Ver solución completa: <code class="inline">src/App.tsx</code></summary>
+<div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code><span class="kw">type</span> TarjetaPerfilProps = {
   nombre: string;
   rol: string;
   foto: string;
   destacado?: boolean;
 };
 
-<span class="kw">function</span> <span class="tag">TarjetaPerfil</span>({ nombre, rol, foto, destacado }: <span class="tag">TarjetaPerfilProps</span>) {
+<span class="kw">function</span> TarjetaPerfil({ nombre, rol, foto, destacado }: TarjetaPerfilProps) {
   <span class="kw">return</span> (
     &lt;<span class="tag">div</span> <span class="prop">className</span>=<span class="str">"tarjeta"</span>&gt;
       &lt;<span class="tag">img</span> <span class="prop">src</span>={foto} <span class="prop">alt</span>={nombre} <span class="prop">width</span>={80} <span class="prop">height</span>={80} /&gt;
@@ -1150,14 +1414,75 @@
     foto: <span class="str">"https://i.pravatar.cc/150?img=1"</span>, destacado: true },
   { id: 2, nombre: <span class="str">"Carlos Ruiz"</span>, rol: <span class="str">"Desarrollador backend"</span>,
     foto: <span class="str">"https://i.pravatar.cc/150?img=12"</span> },
+  { id: 3, nombre: <span class="str">"Elena Gómez"</span>, rol: <span class="str">"Product manager"</span>,
+    foto: <span class="str">"https://i.pravatar.cc/150?img=5"</span>, destacado: true },
+  { id: 4, nombre: <span class="str">"Pablo Sanz"</span>, rol: <span class="str">"QA tester"</span>,
+    foto: <span class="str">"https://i.pravatar.cc/150?img=8"</span> },
 ];
 
-<span class="com">// en el .map(), pasa también foto y destacado:</span>
-<span class="com">// &lt;TarjetaPerfil key={p.id} nombre={p.nombre} rol={p.rol}</span>
-<span class="com">//                foto={p.foto} destacado={p.destacado} /&gt;</span></code></pre>
+<span class="kw">function</span> ListaPerfiles() {
+  <span class="kw">return</span> (
+    &lt;<span class="tag">div</span> <span class="prop">className</span>=<span class="str">"lista"</span>&gt;
+      {personas.map((persona) =&gt; (
+        &lt;<span class="tag">TarjetaPerfil</span>
+          <span class="prop">key</span>={persona.id}
+          <span class="prop">nombre</span>={persona.nombre}
+          <span class="prop">rol</span>={persona.rol}
+          <span class="prop">foto</span>={persona.foto}
+          <span class="prop">destacado</span>={persona.destacado}
+        /&gt;
+      ))}
+    &lt;/<span class="tag">div</span>&gt;
+  );
+}
+
+<span class="kw">function</span> App() {
+  <span class="kw">return</span> &lt;<span class="tag">ListaPerfiles</span> /&gt;;
+}
+
+<span class="kw">export</span> <span class="kw">default</span> App;</code></pre>
 </div>
-          <div class="real"><strong>Ejemplo real: un perfil de usuario con insignia.</strong> Un comentario en un foro o una red social con la foto del autor y una marca de «verificado» o «autor destacado» funciona igual: una prop booleana que activa o no un trozo de JSX con <code class="inline">&amp;&amp;</code>. Si no se pasa, <code class="inline">destacado</code> vale <code class="inline">undefined</code> y no se pinta nada.</div>
-        </details>
+<div class="real"><strong>Ejemplo real: un perfil de usuario con insignia.</strong> Un comentario en un foro o una red social con la foto del autor y una marca de «verificado» o «autor destacado» funciona igual: una prop booleana que activa o no un trozo de JSX con <code class="inline">&amp;&amp;</code>. Si no se pasa, <code class="inline">destacado</code> vale <code class="inline">undefined</code> y no se pinta nada. Y la foto redonda con <em>object-fit: cover</em> es la receta de cualquier avatar de WhatsApp, Instagram o LinkedIn.</div>
+</details>
+<details class="solucion">
+<summary>Ver solución completa: <code class="inline">src/index.css</code></summary>
+<div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code>.lista {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.tarjeta {
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  padding: 16px;
+  min-width: 180px;
+}
+
+.tarjeta h3 { margin: 0 0 4px; }
+.tarjeta p  { margin: 0; color: #666; }
+
+.tarjeta img {
+  display: block;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  object-fit: cover;
+  margin: 0 0 10px;
+}
+
+.tarjeta h3 span { margin-left: 4px; }</code></pre>
+</div>
+</details>
+<div class="trouble" style="margin-top:14px">
+<div class="trouble-item"><div class="q">Me sale un error rojo: &laquo;Property &#39;foto&#39; is missing in type&hellip;&raquo;</div><p>Es TypeScript avisándote de que usas <code class="inline">&lt;TarjetaPerfil /&gt;</code> sin pasar <code class="inline">foto</code>, que es obligatoria. Revisa el <code class="inline">.map()</code> (paso A5) y cualquier otro sitio donde uses la tarjeta, como los ejemplos anteriores de <em>Quiénes somos</em>: pásale la foto o borra esos usos.</p></div>
+<div class="trouble-item"><div class="q">Las fotos no cargan o salen rotas</div><p>Casi siempre es la URL: comprueba que no falta ninguna comilla ni letra, que empieza por <code class="inline">https://</code> y que el <code class="inline">img=</code> va del 1 al 70. Prueba a abrir la URL en una pestaña nueva; si ahí tampoco se ve, el problema es de red, no de tu código.</p></div>
+<div class="trouble-item"><div class="q">Aparece la palabra &laquo;true&raquo; o &laquo;false&raquo; escrita en pantalla</div><p>React no pinta <code class="inline">true</code>/<code class="inline">false</code> si son el resultado de una expresión; si lo ves escrito es que lo has puesto entre comillas (<code class="inline">"true"</code>) o como texto normal. Revisa que usas <code class="inline">{destacado &amp;&amp; &lt;span&gt;⭐&lt;/span&gt;}</code>.</p></div>
+<div class="trouble-item"><div class="q">Las estrellas salen en todos o en ninguno</div><p>Si salen en todos, pusiste <code class="inline">destacado: true</code> en todos los objetos; si en ninguno, falta <code class="inline">destacado={persona.destacado}</code> en el <code class="inline">.map()</code> (el quinto sitio, el que se suele olvidar).</p></div>
+</div>
+      </div>
     </div>
   </section>
 
