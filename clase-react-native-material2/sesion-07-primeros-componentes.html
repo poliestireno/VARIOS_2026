@@ -1250,6 +1250,15 @@
             Deberías ver esto
           </div>
           <p>Cada tarjeta muestra ahora una foto cuadrada de 80&times;80 encima del nombre. Si no se ve ninguna: abre F12 &rarr; pestaña <em>Console</em>/<em>Red</em>; comprueba que la URL empieza por <code class="inline">https://</code>, que tienes conexión y que escribiste <code class="inline">src={foto}</code> (con llaves) y no <code class="inline">src="foto"</code>.</p>
+          <p><strong>Y recuerda:</strong> un componente que defines (<code class="inline">TarjetaPerfil</code>, <code class="inline">ListaPerfiles</code>&hellip;) no se pinta por existir; solo aparece en pantalla si alguien lo <strong>llama</strong> escribiéndolo como etiqueta. Todo parte de <code class="inline">App</code>, el único componente que Vite muestra: <code class="inline">App</code> devuelve <code class="inline">&lt;ListaPerfiles /&gt;</code>, <code class="inline">ListaPerfiles</code> devuelve varias <code class="inline">&lt;TarjetaPerfil /&gt;</code>. Si <code class="inline">App</code> no llama a <code class="inline">ListaPerfiles</code> (por ejemplo, se quedó mostrando otro componente de un ejemplo anterior), no verás ningún cambio por mucho que edites el resto. Debe quedar así:</p>
+          <div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code><span class="kw">function</span> <span class="tag">App</span>() {
+  <span class="kw">return</span> &lt;<span class="tag">ListaPerfiles</span> /&gt;;
+}
+
+<span class="kw">export</span> <span class="kw">default</span> App;</code></pre>
+</div>
         </div></div>
       </div>
     </div>
@@ -1349,7 +1358,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
             Deberías ver esto
           </div>
-          <p>Marta López y Elena Gómez con una ⭐ al lado del nombre; Carlos Ruiz y Pablo Sanz sin ella. Si ves <code class="inline">true</code> escrito o <code class="inline">false</code>, has puesto la prop dentro de las llaves del texto sin <code class="inline">&amp;&amp;</code>; si no aparece ninguna estrella, revisa que pasas <code class="inline">destacado={persona.destacado}</code> en el <code class="inline">.map()</code>.</p>
+          <p>Marta López y Elena Gómez con una ⭐ al lado del nombre; Carlos Ruiz y Pablo Sanz sin ella. Si ves <code class="inline">true</code> escrito o <code class="inline">false</code>, has puesto la prop dentro de las llaves del texto sin <code class="inline">&amp;&amp;</code>; si no aparece ninguna estrella, revisa que pasas <code class="inline">destacado={persona.destacado}</code> en el <code class="inline">.map()</code>. Recuerda también que el cambio solo se ve si <code class="inline">App</code> sigue devolviendo <code class="inline">&lt;ListaPerfiles /&gt;</code>.</p>
         </div></div>
       </div>
     </div>
