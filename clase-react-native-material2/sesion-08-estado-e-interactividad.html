@@ -432,6 +432,12 @@
     content: "▾ ";
   }
 
+  .lineas { list-style: none; margin: 10px 0 14px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .lineas li { font-size: 14.5px; padding: 8px 12px; border-left: 3px solid var(--line); background: var(--surface); border-radius: 0 8px 8px 0; }
+  table.tabla-v { border-collapse: collapse; width: 100%; margin: 10px 0 14px; font-size: 14px; }
+  table.tabla-v th, table.tabla-v td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  table.tabla-v th { background: var(--line-soft); font-family: "Lexend", sans-serif; font-size: 13px; }
+
   .trouble {
     display: flex;
     flex-direction: column;
@@ -1044,6 +1050,383 @@ setTareas([...tareas, nuevaTarea]);</code></pre>
 </div>
           <div class="real"><strong>Ejemplo real: el «Tienes 3 mensajes sin leer» de una bandeja de entrada.</strong> El número de pendientes <strong>no se guarda en un estado</strong> porque se puede calcular siempre a partir de <code class="inline">tareas</code>: guardarlo aparte obligaría a mantener dos datos sincronizados y es fuente de errores. Lo mismo ocurre con el contador de no leídos de un correo o con el total de un carrito.</div>
         </details>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2 class="block-title">Ejercicio guiado en clase: la publicación con likes y comentarios</h2>
+    <p>Esta práctica está pensada para hacerla <strong>en clase, a la vez el profesor y todo el alumnado</strong>, sin teoría previa: el profesor teclea en el proyector y cada persona teclea lo mismo en su ordenador. <strong>Reglas del juego:</strong> (1) se avanza <em>por pasos</em>, y después de cada uno se guarda y se prueba en el navegador antes de seguir; (2) nadie avanza con un error en rojo: se levanta la mano y se arregla; (3) en cada paso se lee en voz alta &laquo;qué hace cada línea nueva&raquo;, y se contestan las preguntas a la clase antes de pasar al siguiente. Las líneas marcadas con <code class="inline">// NUEVO</code> son las que hay que añadir o cambiar.</p>
+    <p>Construiremos <strong>una publicación de red social</strong>: botón de me gusta con contador, botón de guardar, y comentarios que se van acumulando. Al terminar, habréis usado <code class="inline">useState</code>, eventos, renderizado condicional, inputs controlados y listas que crecen: toda la sesión.</p>
+
+    <div class="step">
+      <div class="step-chip">0</div>
+      <div class="step-body">
+        <h3>Preparación: una publicación sin vida</h3>
+<p>Todo el ejercicio ocurre en <strong>un solo componente</strong> que iremos haciendo crecer. Abre el proyecto de la sesión anterior (o crea uno nuevo con <code class="inline">npm create vite@latest</code>, plantilla React + TypeScript), <strong>borra todo el contenido de <code class="inline">src/App.tsx</code></strong> y deja esto. Arranca el servidor con <code class="inline">npm run dev</code> y abre la dirección que te dé.</p><div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code><span class="kw">function</span> Publicacion() {
+  <span class="kw">return</span> (
+    &lt;<span class="tag">div</span>&gt;
+      &lt;<span class="tag">h2</span>&gt;Mi primera publicación&lt;/<span class="tag">h2</span>&gt;
+      &lt;<span class="tag">p</span>&gt;Hoy aprendo React en clase.&lt;/<span class="tag">p</span>&gt;
+    &lt;/<span class="tag">div</span>&gt;
+  );
+}
+
+<span class="kw">function</span> App() {
+  <span class="kw">return</span> &lt;<span class="tag">Publicacion</span> /&gt;;
+}
+
+<span class="kw">export</span> <span class="kw">default</span> App;</code></pre>
+</div><ul class="lineas">
+<li><code class="inline">function Publicacion() {</code> &mdash; un <strong>componente</strong>: una función con nombre en mayúscula que devuelve lo que se va a pintar. Es nuestra &laquo;publicación&raquo; de red social.</li>
+<li><code class="inline">return ( ... );</code> &mdash; lo que devuelve: HTML escrito dentro de JavaScript (JSX), todo envuelto en un único <code class="inline">&lt;div&gt;</code>.</li>
+<li><code class="inline">function App() { return &lt;Publicacion /&gt;; }</code> &mdash; el componente que Vite enseña en pantalla. <strong>Para ver un componente hay que llamarlo desde <code class="inline">App</code></strong> escribiéndolo como etiqueta. Si no, no aparece.</li>
+</ul><div class="checkpoint">
+<div class="checkpoint-title">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+Debería verse
+</div>
+<p>Una página con el título &laquo;Mi primera publicación&raquo; y una frase. Nada se puede pulsar todavía: es una <strong>foto fija</strong>. Durante todo el ejercicio vamos a convertirla en algo que <em>reacciona</em>.</p>
+</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-chip">1</div>
+      <div class="step-body">
+        <h3>El problema: una variable normal no basta</h3>
+<p>Vamos a hacer un botón &laquo;Me gusta&raquo; con contador. Lo hacemos <strong>dos veces</strong>: primero de la forma que parece lógica (y falla) y después de la forma correcta. Así se entiende <em>por qué</em> existe el estado.</p><div class="substep">
+<div class="substep-chip">1a</div>
+<div style="min-width:0;flex:1">
+<h4>Intento con una variable normal</h4>
+<p>Cambia tu componente por este (App no se toca):</p><div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code><span class="kw">function</span> Publicacion() {
+  <span class="kw">let</span> likes = 0;                                          <span class="com">// variable normal</span>
+
+  <span class="kw">return</span> (
+    &lt;<span class="tag">div</span>&gt;
+      &lt;<span class="tag">h2</span>&gt;Mi primera publicación&lt;/<span class="tag">h2</span>&gt;
+      &lt;<span class="tag">p</span>&gt;Hoy aprendo React en clase.&lt;/<span class="tag">p</span>&gt;
+
+      &lt;<span class="tag">p</span>&gt;👍 {likes} me gusta&lt;/<span class="tag">p</span>&gt;
+      &lt;<span class="tag">button</span> <span class="prop">onClick</span>={() =&gt; { likes = likes + 1; console.log(likes); }}&gt;
+        Me gusta
+      &lt;/<span class="tag">button</span>&gt;
+    &lt;/<span class="tag">div</span>&gt;
+  );
+}</code></pre>
+</div><ul class="lineas">
+<li><code class="inline">let likes = 0;</code> &mdash; una variable normal de JavaScript que empieza en 0. (<code class="inline">let</code> permite cambiarla después; con <code class="inline">const</code> no se podría.)</li>
+<li><code class="inline">{likes}</code> &mdash; pinta el valor de la variable dentro del párrafo (las llaves significan &laquo;aquí va JavaScript&raquo;).</li>
+<li><code class="inline">onClick={() =&gt; { ... }}</code> &mdash; &laquo;cuando alguien <strong>haga clic</strong> en este botón, ejecuta esto&raquo;. Se escribe <code class="inline">onClick</code> con la C mayúscula (camelCase) y se le pasa <strong>una función</strong>, no una llamada. La flecha <code class="inline">() =></code> es esa función sin nombre.</li>
+<li><code class="inline">likes = likes + 1; console.log(likes);</code> &mdash; suma 1 a la variable y escribe su valor en la consola del navegador (F12 &rarr; Console).</li>
+</ul><div class="checkpoint">
+<div class="checkpoint-title">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+Experimento: esto falla a propósito
+</div>
+<p>Pulsad el botón 5 veces mirando la <strong>pantalla</strong> y la <strong>consola</strong> (F12). En la consola sale 1, 2, 3, 4, 5&hellip; pero en la pantalla sigue poniendo <strong>0 me gusta</strong>. ¡Es lo esperado! La variable sí cambia, pero <strong>React no se entera</strong>, así que no vuelve a dibujar la pantalla.</p>
+</div><div class="callout">
+<div class="callout-title">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+Pregunta a la clase
+</div>
+<p>&iquest;Qué le falta a React para dibujar de nuevo? Respuesta: alguien tiene que <em>avisarle</em> de que un dato ha cambiado. Para eso existe el <strong>estado</strong>.</p>
+</div>
+</div>
+</div><div class="substep">
+<div class="substep-chip">1b</div>
+<div style="min-width:0;flex:1">
+<h4>La solución: estado con <code class="inline">useState</code></h4>
+<p>Ahora lo hacemos bien. Añade el <code class="inline">import</code> y cambia el <code class="inline">let</code> y el <code class="inline">onClick</code>:</p><div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code><span class="kw">import</span> { useState } <span class="kw">from</span> <span class="str">"react"</span>;                       <span class="com">// NUEVO</span>
+
+<span class="kw">function</span> Publicacion() {
+  <span class="kw">const</span> [likes, setLikes] = useState(0);                   <span class="com">// NUEVO (sustituye al let)</span>
+
+  <span class="kw">return</span> (
+    &lt;<span class="tag">div</span>&gt;
+      &lt;<span class="tag">h2</span>&gt;Mi primera publicación&lt;/<span class="tag">h2</span>&gt;
+      &lt;<span class="tag">p</span>&gt;Hoy aprendo React en clase.&lt;/<span class="tag">p</span>&gt;
+
+      &lt;<span class="tag">p</span>&gt;👍 {likes} me gusta&lt;/<span class="tag">p</span>&gt;
+      &lt;<span class="tag">button</span> <span class="prop">onClick</span>={() =&gt; setLikes(likes + 1)}&gt;Me gusta&lt;/<span class="tag">button</span>&gt;   {/* CAMBIA */}
+    &lt;/<span class="tag">div</span>&gt;
+  );
+}</code></pre>
+</div><ul class="lineas">
+<li><code class="inline">import { useState } from "react";</code> &mdash; traemos de React la herramienta <code class="inline">useState</code>. Va <strong>arriba del todo</strong> del archivo, antes de los componentes. Sin esta línea el editor marca error en rojo.</li>
+<li><code class="inline">const [likes, setLikes] = useState(0);</code> &mdash; la línea más importante de la sesión. <code class="inline">useState(0)</code> le dice a React: &laquo;guárdame un dato que <strong>empieza valiendo 0</strong>&raquo;. Devuelve <strong>dos cosas</strong> en una pareja, que recogemos con los corchetes: <strong><code class="inline">likes</code></strong> (el valor actual, para <em>leer</em>) y <strong><code class="inline">setLikes</code></strong> (la función para <em>cambiarlo</em>). Los nombres los eliges tú, pero la costumbre es <em>algo</em> y <em>setAlgo</em>.</li>
+<li><code class="inline">onClick={() =&gt; setLikes(likes + 1)}</code> &mdash; al hacer clic, llamamos a <code class="inline">setLikes</code> con el nuevo valor: el de ahora más 1. <strong>Esa llamada es el aviso a React</strong>: guarda el valor nuevo y <strong>vuelve a ejecutar la función <code class="inline">Publicacion</code></strong> entera, y esta vez <code class="inline">likes</code> vale 1, así que la pantalla muestra 1.</li>
+</ul><div class="checkpoint">
+<div class="checkpoint-title">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+Probad esto
+</div>
+<p>Pulsad el botón: ahora el número <strong>sí</strong> sube en pantalla (1, 2, 3&hellip;). Recargad la página con F5: vuelve a 0, porque el estado vive en la memoria de la página, no se guarda en ningún sitio.</p>
+</div><p><strong>Qué ocurre al hacer clic</strong>, paso a paso:</p><ol><li>Haces clic: se ejecuta la función de <code class="inline">onClick</code>.</li><li><code class="inline">setLikes(likes + 1)</code>: React guarda el valor nuevo.</li><li>React <strong>vuelve a ejecutar</strong> <code class="inline">Publicacion()</code> y esta vez <code class="inline">useState</code> devuelve el valor nuevo.</li><li>La pantalla se actualiza (solo cambia lo que ha cambiado: el número).</li></ol><p><strong>Regla de oro del estado:</strong> <em>nunca</em> se cambia el valor directamente (<code class="inline">likes = likes + 1</code> no funciona); <em>siempre</em> se usa la función <code class="inline">set…</code>. Es la única manera de que React se entere.</p>
+</div>
+</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-chip">2</div>
+      <div class="step-body">
+        <h3>Mostrar u ocultar cosas: ternario y &amp;&amp;</h3>
+<p>Hasta ahora el estado era un número. Añadimos un segundo estado, ahora de tipo <strong>sí/no</strong>, para un botón &laquo;Guardar&raquo; que cambia de texto y enseña un mensaje (esto se llama <strong>renderizado condicional</strong>: lo que se ve depende del estado).</p><div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code><span class="kw">function</span> Publicacion() {
+  <span class="kw">const</span> [likes, setLikes] = useState(0);
+  <span class="kw">const</span> [guardada, setGuardada] = useState(false);          <span class="com">// NUEVO</span>
+
+  <span class="kw">return</span> (
+    &lt;<span class="tag">div</span>&gt;
+      &lt;<span class="tag">h2</span>&gt;Mi primera publicación&lt;/<span class="tag">h2</span>&gt;
+      &lt;<span class="tag">p</span>&gt;Hoy aprendo React en clase.&lt;/<span class="tag">p</span>&gt;
+
+      &lt;<span class="tag">p</span>&gt;👍 {likes} me gusta&lt;/<span class="tag">p</span>&gt;
+      &lt;<span class="tag">button</span> <span class="prop">onClick</span>={() =&gt; setLikes(likes + 1)}&gt;Me gusta&lt;/<span class="tag">button</span>&gt;
+
+      &lt;<span class="tag">button</span> <span class="prop">onClick</span>={() =&gt; setGuardada(!guardada)}&gt;        {/* NUEVO */}
+        {guardada ? <span class="str">"✓ Guardada"</span> : <span class="str">"Guardar"</span>}
+      &lt;/<span class="tag">button</span>&gt;
+      {guardada &amp;&amp; &lt;<span class="tag">p</span>&gt;Esta publicación está en tus guardados.&lt;/<span class="tag">p</span>&gt;}
+    &lt;/<span class="tag">div</span>&gt;
+  );
+}</code></pre>
+</div><ul class="lineas">
+<li><code class="inline">const [guardada, setGuardada] = useState(false);</code> &mdash; <strong>un segundo estado</strong>, independiente del primero. Un componente puede tener todos los que necesite. Este guarda un <strong>sí/no</strong> (<code class="inline">true</code>/<code class="inline">false</code>), un booleano: empieza en <code class="inline">false</code> (no guardada).</li>
+<li><code class="inline">onClick={() =&gt; setGuardada(!guardada)}</code> &mdash; el signo <code class="inline">!</code> significa &laquo;lo contrario de&raquo;: si estaba en <code class="inline">false</code> pasa a <code class="inline">true</code>, y al revés. Cada clic <strong>alterna</strong> el valor, como un interruptor.</li>
+<li><code class="inline">{guardada ? "✓ Guardada" : "Guardar"}</code> &mdash; el <strong>operador ternario</strong>: <code class="inline">condición ? valor_si_sí : valor_si_no</code>. Se lee &laquo;¿está guardada? Entonces escribe <em>✓ Guardada</em>; si no, escribe <em>Guardar</em>&raquo;. Sirve para <strong>elegir entre dos opciones</strong>.</li>
+<li><code class="inline">{guardada &amp;&amp; &lt;p&gt;…&lt;/p&gt;}</code> &mdash; el operador <code class="inline">&amp;&amp;</code> (&laquo;y&raquo;): si <code class="inline">guardada</code> es verdadero, pinta el párrafo; si es falso, <strong>no pinta nada</strong>. Sirve para <strong>mostrar algo o nada</strong>.</li>
+</ul><div class="checkpoint">
+<div class="checkpoint-title">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+Probad esto
+</div>
+<p>Pulsad &laquo;Guardar&raquo;: el botón pasa a &laquo;✓ Guardada&raquo; y aparece el mensaje. Pulsadlo otra vez: todo vuelve como estaba. Y el contador de me gusta <strong>sigue a lo suyo</strong>: son dos estados separados.</p>
+</div><div class="callout">
+<div class="callout-title">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+Pregunta a la clase
+</div>
+<p>&iquest;Cuándo uso el ternario y cuándo el <code class="inline">&amp;&amp;</code>? Pista: el ternario siempre pinta <em>algo</em> en uno u otro caso (dos opciones); el <code class="inline">&amp;&amp;</code> pinta algo <em>o nada</em>.</p>
+</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-chip">3</div>
+      <div class="step-body">
+        <h3>La trampa del 0 con &amp;&amp;</h3>
+<p>Queremos un mensaje de celebración que aparezca <strong>solo cuando haya algún me gusta</strong>. Justo debajo del botón &laquo;Me gusta&raquo; (el del contador) escribe, primero, la versión que parece lógica:</p><div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code>&lt;<span class="tag">button</span> <span class="prop">onClick</span>={() =&gt; setLikes(likes + 1)}&gt;Me gusta&lt;/<span class="tag">button</span>&gt;
+{likes &amp;&amp; &lt;<span class="tag">p</span>&gt;🎉 ¡A la gente le gusta!&lt;/<span class="tag">p</span>&gt;}</code></pre>
+</div><div class="checkpoint">
+<div class="checkpoint-title">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+Mirad bien lo que pasa
+</div>
+<p>Nada más cargar, en pantalla sale un <strong>0</strong> suelto debajo del botón. Al pulsar &laquo;Me gusta&raquo; el 0 desaparece y aparece el mensaje.</p>
+</div><p><strong>&iquest;Por qué?</strong> <code class="inline">0 &amp;&amp; algo</code> devuelve el <em>propio 0</em> (porque 0 cuenta como falso, el <code class="inline">&amp;&amp;</code> se detiene ahí y devuelve lo que tenía a la izquierda), y React <strong>sí pinta los números</strong>, incluido el 0 (lo que no pinta es <code class="inline">false</code>, <code class="inline">null</code> ni <code class="inline">undefined</code>). La solución es que lo de la izquierda sea <strong>siempre un verdadero/falso de verdad</strong>, comparando:</p><div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code>&lt;<span class="tag">button</span> <span class="prop">onClick</span>={() =&gt; setLikes(likes + 1)}&gt;Me gusta&lt;/<span class="tag">button</span>&gt;
+{likes &gt; 0 &amp;&amp; &lt;<span class="tag">p</span>&gt;🎉 ¡A la gente le gusta!&lt;/<span class="tag">p</span>&gt;}</code></pre>
+</div><ul class="lineas">
+<li><code class="inline">likes &gt; 0</code> &mdash; esto vale <code class="inline">true</code> o <code class="inline">false</code>, nunca un número, así que el <code class="inline">&amp;&amp;</code> funciona como esperamos.</li>
+</ul><div class="checkpoint">
+<div class="checkpoint-title">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+Ahora sí
+</div>
+<p>Ya no hay 0 suelto al cargar. El mensaje aparece en cuanto se pulsa una vez &laquo;Me gusta&raquo;.</p>
+</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-chip">4</div>
+      <div class="step-body">
+        <h3>Escribir texto: el input controlado</h3>
+<p>Ahora una caja para escribir un comentario. En React el texto del input <strong>vive en el estado</strong> (por eso se llama <em>input controlado</em>). Añade, debajo de lo que ya tienes, dentro del <code class="inline">div</code>:</p><div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code><span class="kw">function</span> Publicacion() {
+  <span class="kw">const</span> [likes, setLikes] = useState(0);
+  <span class="kw">const</span> [guardada, setGuardada] = useState(false);
+  <span class="kw">const</span> [comentario, setComentario] = useState(<span class="str">""</span>);         <span class="com">// NUEVO</span>
+
+  <span class="kw">return</span> (
+    &lt;<span class="tag">div</span>&gt;
+      {/* ...todo lo anterior igual... */}
+
+      &lt;<span class="tag">h3</span>&gt;Comentarios&lt;/<span class="tag">h3</span>&gt;                                   {/* NUEVO */}
+      &lt;<span class="tag">input</span>
+        <span class="prop">value</span>={comentario}
+        <span class="prop">onChange</span>={(e) =&gt; setComentario(e.target.value)}
+        <span class="prop">placeholder</span>=<span class="str">"Escribe un comentario"</span>
+      /&gt;
+      &lt;<span class="tag">p</span>&gt;Vista previa: {comentario}&lt;/<span class="tag">p</span>&gt;
+    &lt;/<span class="tag">div</span>&gt;
+  );
+}</code></pre>
+</div><ul class="lineas">
+<li><code class="inline">const [comentario, setComentario] = useState("");</code> &mdash; otro estado, esta vez un <strong>texto</strong>, que empieza vacío (<code class="inline">""</code>). Guardará lo que el usuario esté escribiendo ahora mismo.</li>
+<li><code class="inline">value={comentario}</code> &mdash; el cuadro de texto <strong>muestra siempre lo que diga el estado</strong>. React manda; el input obedece.</li>
+<li><code class="inline">onChange={(e) =&gt; setComentario(e.target.value)}</code> &mdash; cada vez que se teclea algo, React nos da un objeto <code class="inline">e</code> (el <em>evento</em>) con información de lo ocurrido. <code class="inline">e.target</code> es el input y <code class="inline">e.target.value</code> el texto que contiene en ese momento. Se lo guardamos al estado con <code class="inline">setComentario</code>.</li>
+<li><code class="inline">&lt;p&gt;Vista previa: {comentario}&lt;/p&gt;</code> &mdash; una línea temporal para <strong>ver cómo cambia el estado a cada letra</strong>. La borraremos en el siguiente paso.</li>
+</ul><div class="checkpoint">
+<div class="checkpoint-title">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+Probad esto
+</div>
+<p>Al teclear en el cuadro, la &laquo;Vista previa&raquo; se actualiza <strong>letra a letra</strong>. Cada tecla dispara <code class="inline">onChange</code> &rarr; <code class="inline">setComentario</code> &rarr; React vuelve a dibujar. Es el mismo ciclo que el del botón, pero con teclas.</p>
+</div><div class="callout">
+<div class="callout-title">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+Pregunta a la clase
+</div>
+<p>&iquest;Qué pasaría si quitáramos el <code class="inline">onChange</code>? Probadlo: el input se queda &laquo;congelado&raquo;, no deja escribir (muestra siempre el valor del estado, que nunca cambia). Volved a ponerlo.</p>
+</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-chip">5</div>
+      <div class="step-body">
+        <h3>Una lista que crece: publicar comentarios</h3>
+<p>Último ingrediente: al pulsar &laquo;Publicar&raquo;, el comentario pasa a una <strong>lista</strong> que se ve debajo. <strong>Borra la línea de &laquo;Vista previa&raquo;</strong> y deja el componente así:</p><div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code><span class="kw">function</span> Publicacion() {
+  <span class="kw">const</span> [likes, setLikes] = useState(0);
+  <span class="kw">const</span> [guardada, setGuardada] = useState(false);
+  <span class="kw">const</span> [comentario, setComentario] = useState(<span class="str">""</span>);
+  <span class="kw">const</span> [comentarios, setComentarios] = useState&lt;<span class="tag">string</span>[]&gt;([]);   <span class="com">// NUEVO</span>
+
+  <span class="kw">function</span> publicar() {                                          <span class="com">// NUEVO</span>
+    setComentarios([...comentarios, comentario]);
+    setComentario(<span class="str">""</span>);
+  }
+
+  <span class="kw">return</span> (
+    &lt;<span class="tag">div</span>&gt;
+      {/* ...todo lo anterior igual... */}
+
+      &lt;<span class="tag">h3</span>&gt;Comentarios&lt;/<span class="tag">h3</span>&gt;
+      &lt;<span class="tag">input</span>
+        <span class="prop">value</span>={comentario}
+        <span class="prop">onChange</span>={(e) =&gt; setComentario(e.target.value)}
+        <span class="prop">placeholder</span>=<span class="str">"Escribe un comentario"</span>
+      /&gt;
+      &lt;<span class="tag">button</span> <span class="prop">onClick</span>={publicar}&gt;Publicar&lt;/<span class="tag">button</span>&gt;               {/* NUEVO */}
+
+      {comentarios.length === 0 &amp;&amp; &lt;<span class="tag">p</span>&gt;Sé el primero en comentar.&lt;/<span class="tag">p</span>&gt;}
+      &lt;<span class="tag">ul</span>&gt;
+        {comentarios.map((c, i) =&gt; (
+          &lt;<span class="tag">li</span> <span class="prop">key</span>={i}&gt;{c}&lt;/<span class="tag">li</span>&gt;
+        ))}
+      &lt;/<span class="tag">ul</span>&gt;
+    &lt;/<span class="tag">div</span>&gt;
+  );
+}</code></pre>
+</div><ul class="lineas">
+<li><code class="inline">const [comentarios, setComentarios] = useState&lt;string[]&gt;([]);</code> &mdash; el estado de <strong>la lista de comentarios ya publicados</strong>: un array que empieza vacío (<code class="inline">[]</code>). El <code class="inline">&lt;string[]&gt;</code> le dice a TypeScript &laquo;será una lista de textos&raquo;. Fíjate: tenemos <strong>dos estados distintos</strong>, el borrador (<code class="inline">comentario</code>, cambia con cada tecla) y la lista (<code class="inline">comentarios</code>, cambia al publicar).</li>
+<li><code class="inline">function publicar() { ... }</code> &mdash; una función normal que se ejecutará al pulsar el botón. Tiene dos pasos:</li>
+<li><code class="inline">setComentarios([...comentarios, comentario]);</code> &mdash; crea un <strong>array nuevo</strong> con todos los comentarios de antes (<code class="inline">...comentarios</code>, los tres puntos &laquo;desparraman&raquo; el array) y el borrador al final. <strong>Nunca</strong> se usa <code class="inline">comentarios.push(...)</code>: eso modificaría el array antiguo y React no notaría el cambio. Con estado siempre se hace una copia nueva y se pasa a <code class="inline">set…</code>.</li>
+<li><code class="inline">setComentario("");</code> &mdash; vacía el borrador. Como el input está controlado, <strong>se vacía solo en pantalla</strong>.</li>
+<li><code class="inline">&lt;button onClick={publicar}&gt;</code> &mdash; fijaos: aquí pasamos <code class="inline">publicar</code> <strong>sin paréntesis</strong>. Le damos la función para que React la ejecute <em>cuando haya clic</em>; con paréntesis (<code class="inline">publicar()</code>) se ejecutaría al dibujar la pantalla, no al pulsar.</li>
+<li><code class="inline">{comentarios.length === 0 &amp;&amp; &lt;p&gt;…&lt;/p&gt;}</code> &mdash; el mismo patrón del paso 3: una <strong>comparación</strong> (nunca un número suelto) seguida de <code class="inline">&amp;&amp;</code>. Mientras la lista esté vacía, anima a comentar.</li>
+<li><code class="inline">comentarios.map((c, i) =&gt; &lt;li key={i}&gt;{c}&lt;/li&gt;)</code> &mdash; convierte cada texto de la lista en un <code class="inline">&lt;li&gt;</code> (lo viste en la sesión 7). <code class="inline">i</code> es la posición, que usamos de <code class="inline">key</code> porque esta lista solo crece por el final.</li>
+</ul><div class="checkpoint">
+<div class="checkpoint-title">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+Debería verse
+</div>
+<p>Escribid un comentario y pulsad &laquo;Publicar&raquo;: aparece en la lista y el cuadro se vacía. Escribid dos o tres más: se van acumulando. Mientras no haya ninguno, se ve &laquo;Sé el primero en comentar&raquo;, que desaparece al publicar el primero.</p>
+</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-chip">✓</div>
+      <div class="step-body">
+        <h3>Repaso: lo que acabamos de hacer, y el código completo</h3>
+<p>En un solo componente de unas 40 líneas hemos usado <strong>todo</strong> lo de la sesión:</p><table class="tabla-v">
+<thead><tr><th>Concepto de la sesión</th><th>Dónde lo hemos usado</th><th>En una frase</th></tr></thead>
+<tbody>
+<tr><td><code class="inline">useState</code> con número</td><td><code class="inline">likes</code></td><td>Memoria del componente; al cambiarla con <code class="inline">set…</code>, React vuelve a dibujar.</td></tr>
+<tr><td>Evento <code class="inline">onClick</code></td><td>botones &laquo;Me gusta&raquo;, &laquo;Guardar&raquo;, &laquo;Publicar&raquo;</td><td>Se le pasa una función que se ejecuta al hacer clic.</td></tr>
+<tr><td>Estado booleano</td><td><code class="inline">guardada</code></td><td>Un interruptor sí/no que se invierte con <code class="inline">!</code>.</td></tr>
+<tr><td>Ternario <code class="inline">? :</code></td><td>texto del botón Guardar</td><td>Elegir entre <strong>dos</strong> cosas que pintar.</td></tr>
+<tr><td><code class="inline">&amp;&amp;</code> y la trampa del 0</td><td>mensaje de me gusta y de guardado</td><td>Pintar algo <strong>o nada</strong>; compara siempre en vez de usar un número suelto.</td></tr>
+<tr><td>Input controlado</td><td><code class="inline">comentario</code></td><td><code class="inline">value</code> + <code class="inline">onChange</code>: el estado manda, el input obedece.</td></tr>
+<tr><td>Estado con array sin mutar</td><td><code class="inline">comentarios</code></td><td>Copia nueva con <code class="inline">[...lista, nuevo]</code>; nunca <code class="inline">push</code>.</td></tr>
+</tbody></table><div class="callout">
+<div class="callout-title">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+Las tres reglas que hay que llevarse
+</div>
+<p><strong>1.</strong> Si un dato cambia y la pantalla debe enterarse, va en un <code class="inline">useState</code>. <strong>2.</strong> Se cambia <em>solo</em> con su función <code class="inline">set…</code>, y si es una lista u objeto, con una <em>copia nueva</em>. <strong>3.</strong> Lo que se ve en pantalla es siempre <em>consecuencia</em> del estado: tú cambias el estado y React dibuja.</p>
+</div><details class="solucion">
+<summary>Ver el código completo de <code class="inline">src/App.tsx</code></summary>
+<div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code><span class="kw">import</span> { useState } <span class="kw">from</span> <span class="str">"react"</span>;
+
+<span class="kw">function</span> Publicacion() {
+  <span class="kw">const</span> [likes, setLikes] = useState(0);
+  <span class="kw">const</span> [guardada, setGuardada] = useState(false);
+  <span class="kw">const</span> [comentario, setComentario] = useState(<span class="str">""</span>);
+  <span class="kw">const</span> [comentarios, setComentarios] = useState&lt;<span class="tag">string</span>[]&gt;([]);
+
+  <span class="kw">function</span> publicar() {
+    setComentarios([...comentarios, comentario]);
+    setComentario(<span class="str">""</span>);
+  }
+
+  <span class="kw">return</span> (
+    &lt;<span class="tag">div</span>&gt;
+      &lt;<span class="tag">h2</span>&gt;Mi primera publicación&lt;/<span class="tag">h2</span>&gt;
+      &lt;<span class="tag">p</span>&gt;Hoy aprendo React en clase.&lt;/<span class="tag">p</span>&gt;
+
+      &lt;<span class="tag">p</span>&gt;👍 {likes} me gusta&lt;/<span class="tag">p</span>&gt;
+      &lt;<span class="tag">button</span> <span class="prop">onClick</span>={() =&gt; setLikes(likes + 1)}&gt;Me gusta&lt;/<span class="tag">button</span>&gt;
+      {likes &gt; 0 &amp;&amp; &lt;<span class="tag">p</span>&gt;🎉 ¡A la gente le gusta!&lt;/<span class="tag">p</span>&gt;}
+
+      &lt;<span class="tag">button</span> <span class="prop">onClick</span>={() =&gt; setGuardada(!guardada)}&gt;
+        {guardada ? <span class="str">"✓ Guardada"</span> : <span class="str">"Guardar"</span>}
+      &lt;/<span class="tag">button</span>&gt;
+      {guardada &amp;&amp; &lt;<span class="tag">p</span>&gt;Esta publicación está en tus guardados.&lt;/<span class="tag">p</span>&gt;}
+
+      &lt;<span class="tag">h3</span>&gt;Comentarios&lt;/<span class="tag">h3</span>&gt;
+      &lt;<span class="tag">input</span>
+        <span class="prop">value</span>={comentario}
+        <span class="prop">onChange</span>={(e) =&gt; setComentario(e.target.value)}
+        <span class="prop">placeholder</span>=<span class="str">"Escribe un comentario"</span>
+      /&gt;
+      &lt;<span class="tag">button</span> <span class="prop">onClick</span>={publicar}&gt;Publicar&lt;/<span class="tag">button</span>&gt;
+
+      {comentarios.length === 0 &amp;&amp; &lt;<span class="tag">p</span>&gt;Sé el primero en comentar.&lt;/<span class="tag">p</span>&gt;}
+      &lt;<span class="tag">ul</span>&gt;
+        {comentarios.map((c, i) =&gt; (
+          &lt;<span class="tag">li</span> <span class="prop">key</span>={i}&gt;{c}&lt;/<span class="tag">li</span>&gt;
+        ))}
+      &lt;/<span class="tag">ul</span>&gt;
+    &lt;/<span class="tag">div</span>&gt;
+  );
+}
+
+<span class="kw">function</span> App() {
+  <span class="kw">return</span> &lt;<span class="tag">Publicacion</span> /&gt;;
+}
+
+<span class="kw">export</span> <span class="kw">default</span> App;</code></pre>
+</div>
+</details><p><strong>Para practicar solos (reto):</strong> (1) añade un botón &laquo;Borrar comentarios&raquo; que deje la lista vacía con <code class="inline">setComentarios([])</code>; (2) evita publicar comentarios vacíos comprobando <code class="inline">comentario.trim() === ""</code> al principio de <code class="inline">publicar</code> (si está vacío, haz <code class="inline">return;</code>); (3) añade un botón &laquo;No me gusta&raquo; que reste 1 sin bajar de 0.</p><h4 style="font-family:'Lexend',sans-serif;margin:18px 0 8px;">Si algo no funciona</h4><div class="trouble" style="margin-top:14px">
+<div class="trouble-item"><div class="q">Pulso el botón y la página entra en un bucle / se congela</div><p>Has escrito <code class="inline">onClick={setLikes(likes + 1)}</code> (sin la flecha). Eso <em>ejecuta</em> el cambio al dibujar, lo que provoca otro dibujo, y así sin parar. Con la flecha, <code class="inline">onClick={() =&gt; setLikes(likes + 1)}</code>, solo se ejecuta al hacer clic.</p></div>
+<div class="trouble-item"><div class="q">Error: &laquo;useState is not defined&raquo;</div><p>Falta la línea <code class="inline">import { useState } from "react";</code> al principio del archivo.</p></div>
+<div class="trouble-item"><div class="q">El input no me deja escribir</div><p>Tiene <code class="inline">value</code> pero le falta <code class="inline">onChange</code> (o este no llama a <code class="inline">setComentario</code>).</p></div>
+<div class="trouble-item"><div class="q">Cambio algo y no se ve nada nuevo</div><p>Comprueba que guardaste el archivo y que <code class="inline">App</code> sigue devolviendo <code class="inline">&lt;Publicacion /&gt;</code>.</p></div>
+</div>
+      </div>
     </div>
   </section>
 
