@@ -1055,7 +1055,6 @@ setTareas([...tareas, nuevaTarea]);</code></pre>
 
   <section class="block">
     <h2 class="block-title">Ejercicio guiado en clase: la publicación con likes y comentarios</h2>
-    <p>Esta práctica está pensada para hacerla <strong>en clase, a la vez el profesor y todo el alumnado</strong>, sin teoría previa: el profesor teclea en el proyector y cada persona teclea lo mismo en su ordenador. <strong>Reglas del juego:</strong> (1) se avanza <em>por pasos</em>, y después de cada uno se guarda y se prueba en el navegador antes de seguir; (2) nadie avanza con un error en rojo: se levanta la mano y se arregla; (3) en cada paso se lee en voz alta &laquo;qué hace cada línea nueva&raquo;, y se contestan las preguntas a la clase antes de pasar al siguiente. Las líneas marcadas con <code class="inline">// NUEVO</code> son las que hay que añadir o cambiar.</p>
     <p>Construiremos <strong>una publicación de red social</strong>: botón de me gusta con contador, botón de guardar, y comentarios que se van acumulando. Al terminar, habréis usado <code class="inline">useState</code>, eventos, renderizado condicional, inputs controlados y listas que crecen: toda la sesión.</p>
 
     <div class="step">
@@ -1130,9 +1129,9 @@ Experimento: esto falla a propósito
 </div><div class="callout">
 <div class="callout-title">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-Pregunta a la clase
+Qué falta
 </div>
-<p>&iquest;Qué le falta a React para dibujar de nuevo? Respuesta: alguien tiene que <em>avisarle</em> de que un dato ha cambiado. Para eso existe el <strong>estado</strong>.</p>
+<p>A React le falta que alguien le <em>avise</em> de que un dato ha cambiado para poder dibujar de nuevo. Para eso existe el <strong>estado</strong>.</p>
 </div>
 </div>
 </div><div class="substep">
@@ -1210,9 +1209,9 @@ Probad esto
 </div><div class="callout">
 <div class="callout-title">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-Pregunta a la clase
+Ternario o &amp;&amp;
 </div>
-<p>&iquest;Cuándo uso el ternario y cuándo el <code class="inline">&amp;&amp;</code>? Pista: el ternario siempre pinta <em>algo</em> en uno u otro caso (dos opciones); el <code class="inline">&amp;&amp;</code> pinta algo <em>o nada</em>.</p>
+<p>El ternario siempre pinta <em>algo</em> en uno u otro caso (dos opciones); el <code class="inline">&amp;&amp;</code> pinta algo <em>o nada</em>.</p>
 </div>
       </div>
     </div>
@@ -1284,9 +1283,9 @@ Probad esto
 </div><div class="callout">
 <div class="callout-title">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-Pregunta a la clase
+Sin onChange
 </div>
-<p>&iquest;Qué pasaría si quitáramos el <code class="inline">onChange</code>? Probadlo: el input se queda &laquo;congelado&raquo;, no deja escribir (muestra siempre el valor del estado, que nunca cambia). Volved a ponerlo.</p>
+<p>Si se quita el <code class="inline">onChange</code>, el input se queda &laquo;congelado&raquo; y no deja escribir: muestra siempre el valor del estado, que nunca cambia.</p>
 </div>
       </div>
     </div>
