@@ -1,4 +1,4 @@
-<title>SQLi y XSS</title>
+<title>Vulnerabilidades web en PHP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -591,6 +591,9 @@
     border-top: 1px solid var(--line-soft);
   }
   section.tema:first-of-type { border-top: none; }
+  table.tabla-v { border-collapse: collapse; width: 100%; margin: 14px 0; font-size: 14px; }
+  table.tabla-v th, table.tabla-v td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  table.tabla-v th { background: var(--line-soft); font-family: "Lexend", sans-serif; font-size: 13px; }
   h3.subtema {
     font-family: "Lexend", ui-sans-serif, system-ui, sans-serif;
     font-weight: 600;
@@ -602,12 +605,15 @@
 
   <header class="top">
     <span class="eyebrow">RA2 &middot; Teoría</span>
-    <h1>Vulnerabilidades web: SQL Injection y XSS</h1>
-    <p class="lede">Cómo funciona una inyección SQL, cómo funciona un Cross-Site Scripting reflejado y uno persistente, y cómo se corrige cada uno &mdash; consultas preparadas frente a concatenación de cadenas, codificación de salida frente a volcar la entrada del usuario tal cual. Base teórica del desafío RA2_EXPLOIT_BOOM.</p>
+    <h1>Vulnerabilidades web en PHP: inyecciones, ficheros y subidas</h1>
+    <p class="lede">Las vulnerabilidades web más habituales en aplicaciones PHP y cómo se corrige cada una: inyección SQL, XSS reflejado y persistente, inyección de comandos, path traversal / inclusión de ficheros y subida de archivos insegura. Base teórica del desafío RA2_PHP_HACKED.</p>
     <div class="meta-row">
       <span class="meta-chip">RA2</span>
       <span class="meta-chip">SQL Injection</span>
       <span class="meta-chip">XSS reflejado y persistente</span>
+      <span class="meta-chip">Inyección de comandos</span>
+      <span class="meta-chip">Path traversal / LFI</span>
+      <span class="meta-chip">Subida de archivos</span>
     </div>
     <p style="margin-top:16px;"><a href="index.html" style="color:var(--accent-2);font-family:'IBM Plex Mono',monospace;font-size:13px;text-decoration:none;">&larr; Volver al índice del módulo</a></p>
   </header>
@@ -615,7 +621,7 @@
   <nav class="toc">
     <p class="toc-title">Contenido</p>
     <ol>
-      <li><a href="#owasp">Por qué importan estas dos</a></li>
+      <li><a href="#owasp">Por qué importan estas vulnerabilidades</a></li>
       <li><a href="#sqli-que-es">Qué es una inyección SQL</a></li>
       <li><a href="#sqli-explotar">Cómo se explota</a></li>
       <li><a href="#sqli-mitigar">Cómo se corrige: consultas preparadas</a></li>
@@ -623,13 +629,18 @@
       <li><a href="#xss-reflejado">XSS reflejado</a></li>
       <li><a href="#xss-persistente">XSS persistente (almacenado)</a></li>
       <li><a href="#xss-mitigar">Cómo se corrige: codificación de salida</a></li>
+      <li><a href="#cmd-injection">Inyección de comandos</a></li>
+      <li><a href="#path-traversal">Path traversal e inclusión de ficheros</a></li>
+      <li><a href="#upload">Subida de archivos insegura</a></li>
+      <li><a href="#resumen">Resumen</a></li>
     </ol>
   </nav>
 
   <section class="tema" id="owasp">
     <span class="section-num">01</span>
-    <h2 class="section-title">Por qué importan estas dos</h2>
+    <h2 class="section-title">Por qué importan estas vulnerabilidades</h2>
     <p>La inyección SQL y el XSS llevan años entre las vulnerabilidades web más explotadas en el mundo real (top del OWASP Top 10). Comparten la misma raíz: una aplicación que <strong>confía en la entrada del usuario</strong> y la trata como si fuera código o datos seguros, en vez de tratarla siempre como texto potencialmente hostil.</p>
+    <p>Esta página recorre cinco: las dos clásicas (<strong>inyección SQL</strong> y <strong>XSS</strong>) y tres que afectan al servidor mismo (<strong>inyección de comandos</strong>, <strong>path traversal / inclusión de ficheros</strong> y <strong>subida de archivos insegura</strong>). Todos los ejemplos están en <strong>PHP con MariaDB</strong>, y en cada caso se ve primero el patrón de código vulnerable y después su corrección.</p>
   </section>
 
   <section class="tema" id="sqli-que-es">
@@ -641,6 +652,17 @@
       <pre><code><span class="kw">query</span> = <span class="str">"SELECT * FROM users WHERE user='"</span> + usuario + <span class="str">"' AND pass='"</span> + password + <span class="str">"'"</span></code></pre>
     </div>
     <p>Esta línea parece inofensiva mientras <code class="inline">usuario</code> y <code class="inline">password</code> sean texto normal &mdash; pero el usuario controla ese texto por completo.</p>
+    <p>En <strong>PHP con MariaDB</strong> el error tiene exactamente la misma forma. Es el patrón que se programará (a propósito) en la primera parte del desafío:</p>
+    <div class="code-panel">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code>&lt;?php
+<span class="prop">$pdo</span> = new PDO(<span class="str">"mysql:host=localhost;dbname=hacked;charset=utf8mb4"</span>, <span class="str">"app"</span>, <span class="str">"clave"</span>);
+
+<span class="com">// ❌ vulnerable: el texto del usuario se pega dentro de la consulta</span>
+<span class="prop">$sql</span>  = <span class="str">"SELECT * FROM users WHERE user='"</span> . <span class="prop">$_POST</span>[<span class="str">'usuario'</span>] . <span class="str">"' AND pass='"</span> . <span class="prop">$_POST</span>[<span class="str">'password'</span>] . <span class="str">"'"</span>;
+<span class="prop">$fila</span> = <span class="prop">$pdo</span>-&gt;query(<span class="prop">$sql</span>)-&gt;fetch();</code></pre>
+    </div>
+    <p>Detalle propio de MariaDB/MySQL: el comentario <code class="inline">--</code> necesita un <strong>espacio</strong> detrás (<code class="inline">-- </code>); también se puede usar <code class="inline">#</code>. Además del salto de login, esta vulnerabilidad permite combinar la consulta original con otra mediante <code class="inline">UNION</code> y así leer datos de otras tablas; por eso es tan grave: no solo se salta una contraseña, se puede acabar volcando la base de datos.</p>
   </section>
 
   <section class="tema" id="sqli-explotar">
@@ -663,6 +685,18 @@
       <pre><code><span class="kw">cursor.execute</span>(<span class="str">"SELECT * FROM users WHERE user=? AND pass=?"</span>, (usuario, password))</code></pre>
     </div>
     <p>Con esta consulta, introducir <code class="inline">' OR 1=1 --</code> como usuario simplemente busca un usuario cuyo nombre literal sea esa cadena de texto rarísima &mdash; que no existe. La inyección deja de tener efecto.</p>
+    <p>La versión equivalente en <strong>PHP con PDO</strong>: la consulta se prepara con huecos (<code class="inline">?</code> o <code class="inline">:nombre</code>) y los valores se envían aparte con <code class="inline">execute()</code>. Nunca se debe usar <code class="inline">query()</code> ni <code class="inline">mysqli_query()</code> con variables dentro del texto SQL. Y las contraseñas no se guardan en claro: se guardan con <code class="inline">password_hash()</code>.</p>
+    <div class="code-panel">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="prop">$st</span> = <span class="prop">$pdo</span>-&gt;prepare(<span class="str">"SELECT * FROM users WHERE user = ?"</span>);
+<span class="prop">$st</span>-&gt;execute([<span class="prop">$_POST</span>[<span class="str">'usuario'</span>]]);
+<span class="prop">$fila</span> = <span class="prop">$st</span>-&gt;fetch();
+
+<span class="com">// ✅ la contraseña se guarda con password_hash() y se comprueba con password_verify()</span>
+<span class="kw">if</span> (<span class="prop">$fila</span> &amp;&amp; password_verify(<span class="prop">$_POST</span>[<span class="str">'password'</span>], <span class="prop">$fila</span>[<span class="str">'pass'</span>])) {
+    <span class="kw">echo</span> <span class="str">"Bienvenido"</span>;
+}</code></pre>
+    </div>
   </section>
 
   <section class="tema" id="xss-que-es">
@@ -706,8 +740,122 @@
     </div>
   </section>
 
+  <section class="tema" id="cmd-injection">
+    <span class="section-num">09</span>
+    <h2 class="section-title">Inyección de comandos</h2>
+<p>Es el mismo error de fondo que la inyección SQL, pero el intérprete que recibe el texto no es la base de datos sino la <strong>shell del sistema operativo</strong>. Ocurre cuando una aplicación construye un comando con funciones como <code class="inline">shell_exec()</code>, <code class="inline">system()</code> o <code class="inline">exec()</code> y le pega texto del usuario. La shell tiene símbolos propios para <strong>encadenar o combinar comandos</strong>, y si el usuario puede escribirlos, deja de ser un dato (&laquo;la dirección que quiero comprobar&raquo;) para convertirse en <strong>instrucciones que el servidor ejecuta</strong>, con los permisos del usuario del servidor web (normalmente <code class="inline">www-data</code>).</p><p>El caso típico es una pequeña &laquo;herramienta de diagnóstico&raquo; que hace un <code class="inline">ping</code> a la dirección que escribe el usuario:</p><div class="code-panel">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code>&lt;?php
+<span class="com">// ❌ patrón vulnerable: texto del usuario dentro de un comando del sistema</span>
+<span class="kw">echo</span> <span class="str">"&lt;pre&gt;"</span> . shell_exec(<span class="str">"ping -c 1 "</span> . <span class="prop">$_GET</span>[<span class="str">'host'</span>]) . <span class="str">"&lt;/pre&gt;"</span>;</code></pre>
+    </div><p>Mientras se escriba una IP normal todo va bien. El fallo es que <strong>la aplicación no comprueba que lo recibido sea realmente una dirección</strong>. En el desafío se comprobará en el laboratorio que ese descuido permite que la aplicación ejecute algo distinto de un ping.</p><h3 class="subtema">Cómo se corrige</h3><p>Por orden de preferencia: <strong>(1)</strong> no llamar a la shell si PHP ya ofrece una función para lo que se necesita; <strong>(2)</strong> <strong>validar</strong> la entrada con una lista blanca (aquí, que sea una IP válida con <code class="inline">filter_var</code>); <strong>(3)</strong> <strong>escapar</strong> el valor con <code class="inline">escapeshellarg()</code>, que lo trata como un único argumento. Lo recomendable es combinar la validación y el escapado.</p><div class="code-panel">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code>&lt;?php
+<span class="prop">$host</span> = <span class="prop">$_GET</span>[<span class="str">'host'</span>] ?? <span class="str">''</span>;
+
+<span class="com">// ✅ 1) validar con lista blanca de formato: solo se acepta una IP válida</span>
+<span class="kw">if</span> (!filter_var(<span class="prop">$host</span>, FILTER_VALIDATE_IP)) {
+    <span class="kw">exit</span>(<span class="str">"Dirección no válida"</span>);
+}
+
+<span class="com">// ✅ 2) escapar: el valor queda como UN solo argumento, nunca como instrucciones</span>
+<span class="kw">echo</span> <span class="str">"&lt;pre&gt;"</span> . shell_exec(<span class="str">"ping -c 1 "</span> . escapeshellarg(<span class="prop">$host</span>)) . <span class="str">"&lt;/pre&gt;"</span>;</code></pre>
+    </div><div class="callout">
+      <div class="callout-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+        Menor privilegio
+      </div>
+      <p>Aunque el código esté bien escrito, el servidor web debe ejecutarse con un usuario sin privilegios, y si la aplicación no necesita lanzar programas se pueden desactivar estas funciones en <code class="inline">php.ini</code> con <code class="inline">disable_functions</code>. Es una segunda barrera por si falla la primera.</p>
+    </div>
+  </section>
+
+  <section class="tema" id="path-traversal">
+    <span class="section-num">10</span>
+    <h2 class="section-title">Path traversal e inclusión de ficheros (LFI)</h2>
+<p>Ocurre cuando la aplicación usa texto del usuario para decidir <strong>qué fichero del servidor</strong> abrir, mostrar o incluir. En las rutas de fichero existe la referencia especial <code class="inline">..</code> (&laquo;la carpeta de arriba&raquo;); si la aplicación no controla lo que recibe, el usuario puede <strong>salirse de la carpeta prevista</strong> y llegar a cualquier fichero que el usuario del servidor web pueda leer, como ficheros de configuración de la propia aplicación (que suelen contener la <strong>contraseña de la base de datos</strong>) o del sistema.</p><p>Se llama <strong>path traversal</strong> cuando se lee un fichero, e <strong>inclusión local de ficheros (LFI)</strong> cuando el fichero se pasa a <code class="inline">include</code> o <code class="inline">require</code>, porque entonces PHP no solo lo lee: lo <strong>interpreta</strong>. El patrón vulnerable es siempre el mismo:</p><div class="code-panel">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code>&lt;?php
+<span class="com">// ❌ patrón vulnerable: el usuario decide la ruta del fichero que se lee</span>
+readfile(<span class="str">"documentos/"</span> . <span class="prop">$_GET</span>[<span class="str">'f'</span>]);</code></pre>
+    </div><p>El error es confiar en que el parámetro será &laquo;un nombre de documento&raquo; cuando en realidad es <strong>una ruta controlada por el usuario</strong>.</p><h3 class="subtema">Cómo se corrige</h3><p>La mejor defensa es una <strong>lista blanca</strong>: la aplicación solo sirve los ficheros que ella misma ha previsto, y el usuario elige entre ellos (por nombre de la lista o por un identificador), sin decidir nunca una ruta.</p><div class="code-panel">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code>&lt;?php
+<span class="prop">$permitidos</span> = [<span class="str">'manual.pdf'</span>, <span class="str">'tarifas.pdf'</span>, <span class="str">'normas.pdf'</span>];   <span class="com">// ✅ lista blanca</span>
+<span class="prop">$fichero</span> = <span class="prop">$_GET</span>[<span class="str">'f'</span>] ?? <span class="str">''</span>;
+
+<span class="kw">if</span> (!in_array(<span class="prop">$fichero</span>, <span class="prop">$permitidos</span>, <span class="kw">true</span>)) {
+    http_response_code(404);
+    <span class="kw">exit</span>(<span class="str">"Documento no encontrado"</span>);
+}
+readfile(__DIR__ . <span class="str">"/documentos/"</span> . <span class="prop">$fichero</span>);</code></pre>
+    </div><p>Si la lista blanca no es posible, se normaliza la ruta con <code class="inline">realpath()</code> (que resuelve los <code class="inline">..</code>) y se comprueba que el resultado <strong>sigue dentro de la carpeta permitida</strong>. <code class="inline">basename()</code> elimina cualquier carpeta del nombre recibido.</p><div class="code-panel">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="com">// Si no se puede usar lista blanca: comprobar que la ruta REAL sigue dentro de la carpeta</span>
+<span class="prop">$base</span> = realpath(__DIR__ . <span class="str">"/documentos"</span>);
+<span class="prop">$ruta</span> = realpath(<span class="prop">$base</span> . <span class="str">"/"</span> . basename(<span class="prop">$_GET</span>[<span class="str">'f'</span>] ?? <span class="str">''</span>));
+
+<span class="kw">if</span> (<span class="prop">$ruta</span> === <span class="kw">false</span> || strpos(<span class="prop">$ruta</span>, <span class="prop">$base</span> . DIRECTORY_SEPARATOR) !== 0) {
+    <span class="kw">exit</span>(<span class="str">"Acceso denegado"</span>);
+}
+readfile(<span class="prop">$ruta</span>);</code></pre>
+    </div><div class="callout">
+      <div class="callout-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+        Configuración que ayuda
+      </div>
+      <p>En <code class="inline">php.ini</code> conviene tener <code class="inline">allow_url_include = Off</code> y que el usuario del servidor web solo tenga permisos de lectura donde realmente los necesita. Y las credenciales de la base de datos, fuera de la carpeta pública siempre que se pueda.</p>
+    </div>
+  </section>
+
+  <section class="tema" id="upload">
+    <span class="section-num">11</span>
+    <h2 class="section-title">Subida de archivos insegura</h2>
+<p>Casi cualquier aplicación acaba permitiendo subir algo: una foto de perfil, un justificante, un adjunto. El riesgo aparece cuando el servidor <strong>acepta el fichero tal cual</strong>: con el nombre y la extensión que decide el usuario, sin comprobar qué contiene realmente y guardándolo en una carpeta a la que se accede desde la web. Si lo que se sube es un <strong>programa en PHP</strong> en vez de una imagen y el servidor lo ejecuta al pedirlo desde el navegador, el atacante consigue <strong>ejecución remota de código</strong>: el nivel más alto de compromiso de una aplicación web.</p><p>Las tres señales de alarma en el código son: (1) se usa el nombre original del fichero para guardarlo, (2) no se comprueba el tipo real del contenido, y (3) se guarda dentro de la carpeta pública del servidor, donde PHP se ejecuta.</p><p>Además, hay comprobaciones que <strong>no sirven</strong>: validar en JavaScript en el navegador, o fiarse del tipo MIME que envía el navegador (<code class="inline">$_FILES[...]['type']</code>), porque el usuario controla ambos y puede falsearlos. Solo cuenta lo que se comprueba <strong>en el servidor</strong>.</p><h3 class="subtema">Cómo se corrige</h3><p>Se aplican varias medidas a la vez: lista blanca de tipos permitidos comprobando el <strong>contenido real</strong> con <code class="inline">finfo</code>, tamaño máximo, un <strong>nombre nuevo generado por el servidor</strong>, y guardar el fichero <strong>fuera de la carpeta pública</strong> (o, si debe estar dentro, en una carpeta donde se desactive la ejecución de PHP).</p><div class="code-panel">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code>&lt;?php
+<span class="prop">$permitidas</span> = [<span class="str">'jpg'</span> =&gt; <span class="str">'image/jpeg'</span>, <span class="str">'png'</span> =&gt; <span class="str">'image/png'</span>];   <span class="com">// ✅ lista blanca</span>
+<span class="prop">$f</span> = <span class="prop">$_FILES</span>[<span class="str">'avatar'</span>];
+
+<span class="kw">if</span> (<span class="prop">$f</span>[<span class="str">'error'</span>] !== UPLOAD_ERR_OK || <span class="prop">$f</span>[<span class="str">'size'</span>] &gt; 2 * 1024 * 1024) {
+    <span class="kw">exit</span>(<span class="str">"Archivo no válido"</span>);                                  <span class="com">// ✅ tamaño máximo</span>
+}
+
+<span class="com">// ✅ tipo REAL del contenido, no el que declara el navegador</span>
+<span class="prop">$mime</span> = (new finfo(FILEINFO_MIME_TYPE))-&gt;file(<span class="prop">$f</span>[<span class="str">'tmp_name'</span>]);
+<span class="prop">$ext</span>  = array_search(<span class="prop">$mime</span>, <span class="prop">$permitidas</span>, <span class="kw">true</span>);
+<span class="kw">if</span> (<span class="prop">$ext</span> === <span class="kw">false</span>) {
+    <span class="kw">exit</span>(<span class="str">"Solo se permiten imágenes JPG y PNG"</span>);
+}
+
+<span class="com">// ✅ nombre nuevo generado por el servidor, nunca el del usuario</span>
+<span class="prop">$nombre</span> = bin2hex(random_bytes(16)) . <span class="str">"."</span> . <span class="prop">$ext</span>;
+
+<span class="com">// ✅ guardado FUERA de la carpeta web (o en una carpeta donde no se ejecute PHP)</span>
+move_uploaded_file(<span class="prop">$f</span>[<span class="str">'tmp_name'</span>], <span class="str">"/var/www/privado/avatares/"</span> . <span class="prop">$nombre</span>);</code></pre>
+    </div><p>Si hay que guardar dentro de la carpeta web, la carpeta de subidas debe llevar una configuración que impida ejecutar scripts:</p><div class="term">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code># .htaccess de la carpeta de subidas: no ejecutar PHP aquí
+php_flag engine off
+RemoveHandler .php .phtml</code></pre>
+    </div>
+  </section>
+
+  <section class="tema" id="resumen">
+    <span class="section-num">12</span>
+    <h2 class="section-title">Resumen: un mismo principio, cinco defensas</h2>
+<p>Las cinco vulnerabilidades de esta página comparten raíz: <strong>la aplicación deja que el usuario controle algo que debería decidir ella</strong> (parte de una consulta, un fragmento de HTML, un comando, una ruta, un fichero). La defensa siempre pasa por lo mismo: tratar la entrada como <strong>dato</strong>, validarla con lista blanca y no mezclarla nunca con código.</p><table class="tabla-v">
+<thead><tr><th>Vulnerabilidad</th><th>Qué se deja controlar al usuario</th><th>Defensa principal en PHP</th></tr></thead>
+<tbody>
+<tr><td>Inyección SQL</td><td>Parte de una consulta SQL</td><td>Consultas preparadas con PDO</td></tr>
+<tr><td>XSS reflejado y persistente</td><td>HTML y JavaScript que ve otra persona</td><td><code class="inline">htmlspecialchars()</code> al mostrar</td></tr>
+<tr><td>Inyección de comandos</td><td>Parte de un comando del sistema</td><td>Validar con lista blanca + <code class="inline">escapeshellarg()</code></td></tr>
+<tr><td>Path traversal / LFI</td><td>La ruta de un fichero</td><td>Lista blanca; <code class="inline">realpath()</code> y comprobar la carpeta</td></tr>
+<tr><td>Subida de archivos insegura</td><td>Contenido, tipo y nombre de un fichero</td><td>Tipo real + nombre nuevo + guardar sin ejecución</td></tr>
+</tbody></table>
+  </section>
+
   <footer class="end">
-    Pon esto en práctica &mdash; explotar primero, corregir después &mdash; en el desafío <a href="https://github.com/poliestireno/VARIOS_2026_P/blob/main/clase-sad-material2/privado/desafio-exploit-boom.md" target="_blank" rel="noopener">RA2_EXPLOIT_BOOM</a>.
+    Pon esto en práctica &mdash; construir una aplicación vulnerable, explotarla en un laboratorio controlado y corregirla &mdash; en el desafío <a href="https://github.com/poliestireno/ASIR2_2627/blob/main/SAD/Desafios/RA2_PHP_HACKED.md" target="_blank" rel="noopener">RA2_PHP_HACKED</a>. Todo lo aprendido aquí solo se practica sobre aplicaciones propias en un entorno aislado, nunca sobre sistemas ajenos.
   </footer>
 
 </div>
