@@ -901,7 +901,7 @@ useEffect(() =&gt; {
       <div class="step-chip">2</div>
       <div class="step-body">
         <h3>Añade el estado de errores</h3>
-        <p>Un segundo estado, <code class="inline">errores</code>, que empieza como un objeto vacío <code class="inline">{{}}</code>.</p>
+        <p>Un segundo estado, <code class="inline">errores</code>, que empieza como un objeto vacío <code class="inline">{}</code>.</p>
         <details class="solucion">
           <summary>Ver solución</summary>
           <div class="code-panel">
@@ -957,7 +957,7 @@ useEffect(() =&gt; {
       <div class="step-chip">4</div>
       <div class="step-body">
         <h3>Muestra los mensajes</h3>
-        <p>Debajo de cada input, muestra su mensaje de error correspondiente solo si existe, con <code class="inline">{{errores.campo &amp;&amp; &lt;p&gt;...&lt;/p&gt;}}</code>.</p>
+        <p>Debajo de cada input, muestra su mensaje de error correspondiente solo si existe, con <code class="inline">{errores.campo &amp;&amp; &lt;p&gt;...&lt;/p&gt;}</code>.</p>
         <div class="checkpoint">
           <div class="checkpoint-title">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
@@ -1034,6 +1034,404 @@ useEffect(() =&gt; {
           <p>Dos ideas: los <strong>errores en tiempo real</strong> no necesitan estado propio porque se pueden calcular siempre a partir de <code class="inline">datos</code> (<code class="inline">const errores = validar(datos)</code>); y el efecto depende solo de <code class="inline">intentos</code> a propósito, para que el foco salte únicamente al pulsar «enviar» y no en cada tecla.</p>
           <div class="real"><strong>Ejemplo real: los formularios que te llevan al campo que falla.</strong> Al enviar un formulario largo con un error, la página salta y pone el cursor en el primer campo incorrecto, y los errores se actualizan mientras escribes. Es lo que hacen las pasarelas de pago. <code class="inline">useRef</code> da acceso al elemento del DOM para llamar a <code class="inline">.focus()</code>, algo que React no hace por ti.</div>
         </details>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2 class="block-title">Ejercicio guiado: la ficha de un usuario, con datos reales y comentarios</h2>
+    <p>Construimos, paso a paso, la ficha de un usuario que se pide a un servidor real, con su cronómetro de cuánto tiempo llevas viéndola y un pequeño formulario de comentarios. Cada paso añade una sola idea y trae su propia comprobación antes de seguir con el siguiente.</p>
+
+    <div class="step">
+      <div class="step-chip">0</div>
+      <div class="step-body">
+        <h3>Preparación: una ficha vacía</h3>
+<p>Todo el ejercicio ocurre en <strong>un solo componente</strong>, <code class="inline">FichaUsuario</code>, que irá creciendo paso a paso. Parte de un proyecto nuevo (o del de la sesión anterior), deja <code class="inline">src/App.tsx</code> así, y arranca <code class="inline">npm run dev</code>.</p><div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code><span class="kw">function</span> FichaUsuario() {
+  <span class="kw">return</span> &lt;<span class="tag">p</span>&gt;Aquí irá la ficha de un usuario.&lt;/<span class="tag">p</span>&gt;;
+}
+
+<span class="kw">function</span> App() {
+  <span class="kw">return</span> &lt;<span class="tag">FichaUsuario</span> /&gt;;
+}
+
+<span class="kw">export</span> <span class="kw">default</span> App;</code></pre>
+</div><div class="checkpoint">
+<div class="checkpoint-title">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+Deberíais ver esto
+</div>
+<p>Una página con el texto &laquo;Aquí irá la ficha de un usuario.&raquo; Nada se pide todavía a ningún servidor: eso empieza en el paso 1.</p>
+</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-chip">1</div>
+      <div class="step-body">
+        <h3>Lo más simple: pedir un dato al aparecer</h3>
+<p>Vamos a traer de internet los datos de un usuario de prueba. Sustituye el componente por este:</p><div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code><span class="kw">import</span> { <span class="kw">useEffect</span>, <span class="kw">useState</span> } <span class="kw">from</span> <span class="str">"react"</span>;
+
+<span class="kw">function</span> FichaUsuario() {
+  <span class="kw">const</span> [nombre, setNombre] = <span class="kw">useState</span>(<span class="str">""</span>);
+
+  <span class="kw">useEffect</span>(() =&gt; {
+    fetch(<span class="str">"https://jsonplaceholder.typicode.com/users/1"</span>)
+      .then((res) =&gt; res.json())
+      .then((datos) =&gt; setNombre(datos.name));
+  }, []);
+
+  <span class="kw">return</span> &lt;<span class="tag">p</span>&gt;Usuario: {nombre}&lt;/<span class="tag">p</span>&gt;;
+}</code></pre>
+</div><ul class="lineas">
+<li><code class="inline">import { useEffect, useState } from "react";</code> &mdash; traemos los dos hooks que vamos a usar hoy. Ya conocíais <code class="inline">useState</code>; <code class="inline">useEffect</code> es nuevo: sirve para hacer algo que no es dibujar JSX &mdash; aquí, pedir datos a un servidor.</li>
+<li><code class="inline">const [nombre, setNombre] = useState("");</code> &mdash; al principio no hay ningún nombre, así que el estado empieza en texto vacío.</li>
+<li><code class="inline">useEffect(() =&gt; { ... }, []);</code> &mdash; la forma de un efecto es siempre la misma: una función (qué hacer) y, al final, un array de <strong>dependencias</strong> (cuándo repetirlo). Con <code class="inline">[]</code> (vacío), el efecto se ejecuta <strong>una sola vez</strong>, justo después de que el componente se dibuje por primera vez.</li>
+<li><code class="inline">fetch("https://jsonplaceholder.typicode.com/users/1")</code> &mdash; pide un usuario de prueba a una API pública. <code class="inline">fetch</code> no da el resultado al momento: devuelve una <strong>promesa</strong>, &laquo;te aviso cuando llegue&raquo;, por eso se encadena con <code class="inline">.then()</code>.</li>
+<li><code class="inline">.then((res) =&gt; res.json())</code> &mdash; la primera respuesta es texto en bruto; <code class="inline">.json()</code> lo convierte en un objeto de JavaScript normal (también es una promesa, por eso hay un segundo <code class="inline">.then</code>).</li>
+<li><code class="inline">.then((datos) =&gt; setNombre(datos.name));</code> &mdash; cuando el objeto ya está listo, se guarda su nombre en el estado. Como el estado cambia, React vuelve a dibujar el componente.</li>
+</ul><p>El componente se dibuja <strong>dos veces</strong>: una antes de que lleguen los datos, otra cuando llegan.</p><div class="tabla-wrap"><table class="estado"><thead><tr><th>Render</th><th>nombre</th><th>Qué se ve</th></tr></thead><tbody><tr><td>1.º (nada más aparecer)</td><td><code class="inline">""</code></td><td>Usuario: (vacío)</td></tr><tr><td>Mientras la respuesta viaja</td><td><code class="inline">""</code></td><td>Sigue igual</td></tr><tr><td>Llega la respuesta</td><td><code class="inline">"Leanne Graham"</code></td><td>Usuario: Leanne Graham</td></tr></tbody></table></div><div class="checkpoint">
+<div class="checkpoint-title">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+Deberíais ver esto
+</div>
+<p>Al cargar, aparece un instante &laquo;Usuario:&raquo; (vacío) y enseguida cambia a &laquo;Usuario: Leanne Graham&raquo;. Puede que el instante vacío ni se note &mdash; la red suele ir rápido &mdash; pero ocurre siempre.</p>
+</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-chip">2</div>
+      <div class="step-body">
+        <h3>Mientras se espera: un estado de carga</h3>
+<p>Sin avisar de que se está esperando, el usuario ve el hueco vacío de antes y no sabe si la página funciona. Añadimos un estado para saberlo:</p><div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code><span class="kw">function</span> FichaUsuario() {
+  <span class="kw">const</span> [nombre, setNombre] = <span class="kw">useState</span>(<span class="str">""</span>);
+  <span class="kw">const</span> [cargando, setCargando] = <span class="kw">useState</span>(true);
+
+  <span class="kw">useEffect</span>(() =&gt; {
+    fetch(<span class="str">"https://jsonplaceholder.typicode.com/users/1"</span>)
+      .then((res) =&gt; res.json())
+      .then((datos) =&gt; {
+        setNombre(datos.name);
+        setCargando(false);
+      });
+  }, []);
+
+  <span class="kw">if</span> (cargando) <span class="kw">return</span> &lt;<span class="tag">p</span>&gt;Cargando…&lt;/<span class="tag">p</span>&gt;;
+  <span class="kw">return</span> &lt;<span class="tag">p</span>&gt;Usuario: {nombre}&lt;/<span class="tag">p</span>&gt;;
+}</code></pre>
+</div><ul class="lineas">
+<li><code class="inline">const [cargando, setCargando] = useState(true);</code> &mdash; un segundo estado, que empieza en <code class="inline">true</code> (&laquo;estamos esperando la respuesta&raquo;).</li>
+<li><code class="inline">setCargando(false);</code> &mdash; se añade dentro del mismo <code class="inline">.then</code> que ya teníamos: en cuanto llegan los datos, se avisa de que ya no se está cargando.</li>
+<li><code class="inline">if (cargando) return &lt;p&gt;Cargando…&lt;/p&gt;;</code> &mdash; un <strong>return anticipado</strong>: mientras <code class="inline">cargando</code> sea verdadero, el componente devuelve solo ese mensaje y ni siquiera llega a la línea de abajo.</li>
+</ul><div class="callout">
+<div class="callout-title">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+Orden de los hooks
+</div>
+<p>Los hooks (<code class="inline">useState</code>, <code class="inline">useEffect</code>) van siempre <strong>antes</strong> de cualquier <code class="inline">return</code> anticipado, y en el mismo orden en todos los renders. Si se pusiera un hook después del <code class="inline">if (cargando) return</code>, React se equivocaría de hook en según qué render.</p>
+</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-chip">3</div>
+      <div class="step-body">
+        <h3>Y si la petición falla: un estado de error</h3>
+<p>En la vida real la red falla. Para comprobarlo <strong>a propósito</strong>, escribe mal la URL (<code class="inline">usersX</code> en vez de <code class="inline">users</code>) y añade un tercer estado con <code class="inline">.catch()</code>:</p><div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code><span class="kw">function</span> FichaUsuario() {
+  <span class="kw">const</span> [nombre, setNombre] = <span class="kw">useState</span>(<span class="str">""</span>);
+  <span class="kw">const</span> [cargando, setCargando] = <span class="kw">useState</span>(true);
+  <span class="kw">const</span> [error, setError] = <span class="kw">useState</span>(false);
+
+  <span class="kw">useEffect</span>(() =&gt; {
+    fetch(<span class="str">"https://jsonplaceholder.typicode.com/usersX/1"</span>)   <span class="com">// URL rota, a propósito</span>
+      .then((res) =&gt; res.json())
+      .then((datos) =&gt; {
+        setNombre(datos.name);
+        setCargando(false);
+      })
+      .catch(() =&gt; {
+        setError(true);
+        setCargando(false);
+      });
+  }, []);
+
+  <span class="kw">if</span> (cargando) <span class="kw">return</span> &lt;<span class="tag">p</span>&gt;Cargando…&lt;/<span class="tag">p</span>&gt;;
+  <span class="kw">if</span> (error) <span class="kw">return</span> &lt;<span class="tag">p</span>&gt;No se ha podido cargar el usuario.&lt;/<span class="tag">p</span>&gt;;
+  <span class="kw">return</span> &lt;<span class="tag">p</span>&gt;Usuario: {nombre}&lt;/<span class="tag">p</span>&gt;;
+}</code></pre>
+</div><ul class="lineas">
+<li><code class="inline">const [error, setError] = useState(false);</code> &mdash; tercer estado: empieza en <code class="inline">false</code> (&laquo;no ha habido error&raquo;).</li>
+<li><code class="inline">.catch(() =&gt; { setError(true); setCargando(false); });</code> &mdash; si algo falla en cualquiera de los <code class="inline">.then</code> anteriores (red caída, URL inexistente&hellip;), se ejecuta esto en vez de seguir la cadena: se marca el error y se deja de &laquo;cargar&raquo;, para no quedarse en &laquo;Cargando&hellip;&raquo; para siempre.</li>
+<li><code class="inline">if (error) return &lt;p&gt;No se ha podido cargar el usuario.&lt;/p&gt;;</code> &mdash; otro return anticipado, justo después del de <code class="inline">cargando</code>.</li>
+</ul><div class="checkpoint">
+<div class="checkpoint-title">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+Deberíais ver esto
+</div>
+<p>Con la URL rota, en vez de quedarse cargando para siempre, aparece &laquo;No se ha podido cargar el usuario.&raquo; Corrige la URL (quita la <code class="inline">X</code>) y vuelve a comprobar que carga bien.</p>
+</div><p>El componente queda con tres situaciones bien definidas &mdash; <strong>cargando</strong>, <strong>error</strong> y <strong>datos</strong> &mdash; que son las de casi cualquier pantalla que pide algo a un servidor.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-chip">4</div>
+      <div class="step-body">
+        <h3>Un efecto que depende de un dato que cambia, y limpieza</h3>
+<p>Vamos a poder cambiar de usuario, y a medir cuánto tiempo llevas viendo cada ficha. Esto obliga a que el <code class="inline">fetch</code> dependa de un dato que cambia (<code class="inline">id</code>), y a <strong>limpiar</strong> un temporizador antes de repetirlo:</p><div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code><span class="kw">function</span> FichaUsuario() {
+  <span class="kw">const</span> [id, setId] = <span class="kw">useState</span>(1);
+  <span class="kw">const</span> [nombre, setNombre] = <span class="kw">useState</span>(<span class="str">""</span>);
+  <span class="kw">const</span> [cargando, setCargando] = <span class="kw">useState</span>(true);
+  <span class="kw">const</span> [error, setError] = <span class="kw">useState</span>(false);
+  <span class="kw">const</span> [segundos, setSegundos] = <span class="kw">useState</span>(0);
+
+  <span class="kw">useEffect</span>(() =&gt; {
+    setCargando(true);
+    setError(false);
+    fetch(<span class="str">`https://jsonplaceholder.typicode.com/users/${id}`</span>)
+      .then((res) =&gt; res.json())
+      .then((datos) =&gt; {
+        setNombre(datos.name);
+        setCargando(false);
+      })
+      .catch(() =&gt; {
+        setError(true);
+        setCargando(false);
+      });
+  }, [id]);
+
+  <span class="kw">useEffect</span>(() =&gt; {
+    setSegundos(0);
+    <span class="kw">const</span> intervalo = setInterval(() =&gt; setSegundos((s) =&gt; s + 1), 1000);
+    <span class="kw">return</span> () =&gt; clearInterval(intervalo);
+  }, [id]);
+
+  <span class="kw">if</span> (cargando) <span class="kw">return</span> &lt;<span class="tag">p</span>&gt;Cargando…&lt;/<span class="tag">p</span>&gt;;
+  <span class="kw">if</span> (error) <span class="kw">return</span> &lt;<span class="tag">p</span>&gt;No se ha podido cargar el usuario.&lt;/<span class="tag">p</span>&gt;;
+  <span class="kw">return</span> (
+    &lt;<span class="tag">div</span>&gt;
+      &lt;<span class="tag">p</span>&gt;Usuario: {nombre}&lt;/<span class="tag">p</span>&gt;
+      &lt;<span class="tag">p</span>&gt;Llevas {segundos} s viendo esta ficha&lt;/<span class="tag">p</span>&gt;
+      &lt;<span class="tag">button</span> <span class="prop">onClick</span>={() =&gt; setId(id + 1)}&gt;Ver otro usuario&lt;/<span class="tag">button</span>&gt;
+    &lt;/<span class="tag">div</span>&gt;
+  );
+}</code></pre>
+</div><ul class="lineas">
+<li><code class="inline">const [id, setId] = useState(1);</code> &mdash; el primer efecto ya no pide siempre el usuario 1: pide el usuario número <code class="inline">id</code>.</li>
+<li><code class="inline">`https://jsonplaceholder.typicode.com/users/${id}`</code> &mdash; una plantilla de texto (comillas invertidas): <code class="inline">${id}</code> se sustituye por el valor de <code class="inline">id</code>. Si <code class="inline">id</code> vale 3, la URL pedida es <code class="inline">.../users/3</code>.</li>
+<li><code class="inline">}, [id]);</code> &mdash; la dependencia ya no es <code class="inline">[]</code>: ahora es <code class="inline">[id]</code>. El efecto se repite cada vez que <code class="inline">id</code> cambia, no solo al principio.</li>
+<li><code class="inline">setCargando(true); setError(false);</code> &mdash; al principio del efecto, antes del <code class="inline">fetch</code>, se vuelve a poner &laquo;cargando&raquo; y se borra cualquier error anterior &mdash; si no, al cambiar de usuario seguiría viéndose el nombre del anterior un instante con cara de que no pasa nada.</li>
+<li><code class="inline">const [segundos, setSegundos] = useState(0);</code> &mdash; un cuarto estado, para un cronómetro de cuánto tiempo llevas viendo <strong>esta</strong> ficha.</li>
+<li><code class="inline">const intervalo = setInterval(() =&gt; setSegundos((s) =&gt; s + 1), 1000);</code> &mdash; un segundo efecto, independiente del primero (un componente puede tener varios <code class="inline">useEffect</code>). Arranca un temporizador que suma 1 cada segundo. <code class="inline">setSegundos((s) => s + 1)</code> usa la forma &laquo;a partir del valor anterior&raquo;, la más segura para un contador que cambia solo.</li>
+<li><code class="inline">return () =&gt; clearInterval(intervalo);</code> &mdash; la <strong>función de limpieza</strong>: lo último que devuelve un efecto, si devuelve algo. React la ejecuta justo <strong>antes</strong> de repetir el efecto (cuando <code class="inline">id</code> cambia) y también al desmontar el componente. Aquí para el temporizador viejo antes de arrancar uno nuevo.</li>
+<li><code class="inline">}, [id]);</code> &mdash; este segundo efecto también depende de <code class="inline">id</code>: cada vez que cambias de usuario, el cronómetro de &laquo;este&raquo; usuario vuelve a 0.</li>
+<li><code class="inline">&lt;button onClick={() =&gt; setId(id + 1)}&gt;</code> &mdash; al pulsar, cambia <code class="inline">id</code>. Eso dispara de nuevo <strong>ambos</strong> efectos: el <code class="inline">fetch</code> pide el siguiente usuario, y el cronómetro se limpia y vuelve a arrancar.</li>
+</ul><div class="tabla-wrap"><table class="estado"><thead><tr><th>Acción</th><th>Qué pasa con el primer efecto (fetch)</th><th>Qué pasa con el segundo (cronómetro)</th></tr></thead><tbody><tr><td>El componente aparece (<code class="inline">id = 1</code>)</td><td>Pide el usuario 1</td><td>Arranca el cronómetro en 0</td></tr><tr><td>Pasan los segundos</td><td>No se repite (misma <code class="inline">id</code>)</td><td>Suma 1 cada segundo</td></tr><tr><td>Pulsas &laquo;Ver otro usuario&raquo; (<code class="inline">id</code> pasa a 2)</td><td><strong>Se repite</strong>: limpia nada propio, pide el usuario 2</td><td><strong>Limpieza</strong>: para el cronómetro viejo, luego arranca uno nuevo en 0</td></tr></tbody></table></div><div class="checkpoint">
+<div class="checkpoint-title">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+Deberíais ver esto
+</div>
+<p>Al cargar, el cronómetro sube: 0 s, 1 s, 2 s&hellip; Pulsa &laquo;Ver otro usuario&raquo;: aparece &laquo;Cargando&hellip;&raquo; un instante, llega el siguiente nombre y el cronómetro <strong>vuelve a 0</strong> en vez de seguir sumando. Eso es la limpieza funcionando: paró el temporizador viejo antes de arrancar el nuevo.</p>
+</div><div class="callout">
+<div class="callout-title">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+Sin limpieza, aparecen «fantasmas»
+</div>
+<p>Sin el <code class="inline">return () => clearInterval(intervalo)</code>, cada cambio de usuario dejaría un temporizador viejo corriendo por detrás, sumando segundos a un componente que ya no se está mostrando igual: con el tiempo, varios temporizadores &laquo;fantasma&raquo; a la vez.</p>
+</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-chip">5</div>
+      <div class="step-body">
+        <h3>Un formulario controlado: dejar un comentario</h3>
+<p>Añadimos, debajo de la ficha, un formulario sencillo para comentar sobre el usuario que se está viendo. Dos campos controlados en un único objeto de estado, igual que en el formulario de registro de más abajo en esta misma página:</p><div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code><span class="kw">function</span> FichaUsuario() {
+  <span class="com">// ...todo lo anterior igual...</span>
+  <span class="kw">const</span> [comentarios, setComentarios] = <span class="kw">useState</span>&lt;<span class="tag">string</span>[]&gt;([]);
+  <span class="kw">const</span> [comentario, setComentario] = <span class="kw">useState</span>({ autor: <span class="str">""</span>, texto: <span class="str">""</span> });
+
+  <span class="kw">function</span> cambiar(campo: <span class="str">"autor"</span> | <span class="str">"texto"</span>, valor: string) {
+    setComentario({ ...comentario, [campo]: valor });
+  }
+
+  <span class="kw">function</span> enviar(e: React.FormEvent) {
+    e.preventDefault();
+    setComentarios([...comentarios, <span class="str">`${comentario.autor}: ${comentario.texto}`</span>]);
+    setComentario({ autor: <span class="str">""</span>, texto: <span class="str">""</span> });
+  }
+
+  <span class="com">// ...dentro del return, debajo del botón "Ver otro usuario":</span>
+  <span class="kw">return</span> (
+    &lt;<span class="tag">div</span>&gt;
+      {/* ...lo anterior... */}
+      &lt;<span class="tag">form</span> <span class="prop">onSubmit</span>={enviar}&gt;
+        &lt;<span class="tag">input</span> <span class="prop">value</span>={comentario.autor} <span class="prop">onChange</span>={(e) =&gt; cambiar(<span class="str">"autor"</span>, e.target.value)} <span class="prop">placeholder</span>=<span class="str">"Tu nombre"</span> /&gt;
+        &lt;<span class="tag">input</span> <span class="prop">value</span>={comentario.texto} <span class="prop">onChange</span>={(e) =&gt; cambiar(<span class="str">"texto"</span>, e.target.value)} <span class="prop">placeholder</span>=<span class="str">"Comentario"</span> /&gt;
+        &lt;<span class="tag">button</span> <span class="kw">type</span>=<span class="str">"submit"</span>&gt;Comentar&lt;/<span class="tag">button</span>&gt;
+      &lt;/<span class="tag">form</span>&gt;
+      &lt;<span class="tag">ul</span>&gt;
+        {comentarios.map((c, i) =&gt; (
+          &lt;<span class="tag">li</span> <span class="prop">key</span>={i}&gt;{c}&lt;/<span class="tag">li</span>&gt;
+        ))}
+      &lt;/<span class="tag">ul</span>&gt;
+    &lt;/<span class="tag">div</span>&gt;
+  );
+}</code></pre>
+</div><ul class="lineas">
+<li><code class="inline">const [comentario, setComentario] = useState({ autor: "", texto: "" });</code> &mdash; en vez de un estado por campo, los dos campos del formulario viven en <strong>un único objeto</strong>, como en el formulario de registro de esta sesión.</li>
+<li><code class="inline">function cambiar(campo, valor) { setComentario({ ...comentario, [campo]: valor }); }</code> &mdash; el patrón de &laquo;copiar y sobrescribir&raquo;: <code class="inline">...comentario</code> copia lo que ya había, y <code class="inline">[campo]: valor</code> sobrescribe solo el campo que ha cambiado, sin tocar el otro.</li>
+<li><code class="inline">function enviar(e: React.FormEvent) { e.preventDefault(); ... }</code> &mdash; la función que se ejecuta al enviar el formulario. <code class="inline">e.preventDefault()</code> impide que el navegador recargue la página, que es lo que haría un formulario HTML normal.</li>
+<li><code class="inline">setComentarios([...comentarios, `${comentario.autor}: ${comentario.texto}`]);</code> &mdash; añade el comentario a la lista con un array <strong>nuevo</strong> (los tres puntos otra vez), nunca con <code class="inline">.push()</code>.</li>
+<li><code class="inline">setComentario({ autor: "", texto: "" });</code> &mdash; vacía el formulario después de enviarlo.</li>
+<li><code class="inline">&lt;form onSubmit={enviar}&gt;</code> &mdash; el envío (botón o tecla Intro) llama a <code class="inline">enviar</code>.</li>
+</ul><div class="checkpoint">
+<div class="checkpoint-title">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+Deberíais ver esto
+</div>
+<p>Escribe un nombre y un comentario y pulsa &laquo;Comentar&raquo;: aparece en la lista y el formulario se vacía. La página <strong>no</strong> se recarga al enviar.</p>
+</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-chip">6</div>
+      <div class="step-body">
+        <h3>Validación: no permitir un comentario vacío</h3>
+<p>Por ahora se puede enviar el formulario vacío. Añadimos un estado más para el mensaje de error, y comprobamos antes de guardar:</p><div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code><span class="kw">const</span> [errorComentario, setErrorComentario] = <span class="kw">useState</span>(<span class="str">""</span>);
+
+<span class="kw">function</span> enviar(e: React.FormEvent) {
+  e.preventDefault();
+  <span class="kw">if</span> (comentario.autor.trim() === <span class="str">""</span> || comentario.texto.trim() === <span class="str">""</span>) {
+    setErrorComentario(<span class="str">"Rellena tu nombre y el comentario"</span>);
+    <span class="kw">return</span>;
+  }
+  setErrorComentario(<span class="str">""</span>);
+  setComentarios([...comentarios, <span class="str">`${comentario.autor}: ${comentario.texto}`</span>]);
+  setComentario({ autor: <span class="str">""</span>, texto: <span class="str">""</span> });
+}
+
+<span class="com">// en el JSX, justo antes del &lt;/form&gt;:</span>
+<span class="com">// {errorComentario &amp;&amp; &lt;p className="error"&gt;{errorComentario}&lt;/p&gt;}</span></code></pre>
+</div><ul class="lineas">
+<li><code class="inline">if (...) { setErrorComentario(...); return; }</code> &mdash; si falta el nombre o el texto (o solo tienen espacios), se guarda un mensaje de error y <code class="inline">return</code> corta la función aquí: no se llega a guardar el comentario.</li>
+<li><code class="inline">setErrorComentario("");</code> &mdash; si todo está bien, se borra cualquier error anterior antes de guardar &mdash; igual que en la validación del formulario de registro.</li>
+<li><code class="inline">{errorComentario &amp;&amp; &lt;p className="error"&gt;{errorComentario}&lt;/p&gt;}</code> &mdash; renderizado condicional de la sesión pasada: el mensaje solo se pinta si hay algo que mostrar.</li>
+</ul><div class="checkpoint">
+<div class="checkpoint-title">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+Deberíais ver esto
+</div>
+<p>Pulsa &laquo;Comentar&raquo; sin escribir nada: aparece el mensaje de error y no se añade ningún comentario vacío a la lista. Rellena los dos campos y vuelve a enviar: el mensaje desaparece y el comentario se añade.</p>
+</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-chip">&#10003;</div>
+      <div class="step-body">
+        <h3>Repaso: lo que acabamos de hacer, y el código completo</h3>
+<p>En un solo componente hemos usado <strong>todo</strong> lo de la sesión:</p><div class="tabla-wrap"><table class="estado"><thead><tr><th>Concepto de la sesión</th><th>Dónde lo hemos usado</th></tr></thead><tbody><tr><td><code class="inline">useEffect</code> con <code class="inline">[]</code></td><td>Pedir el primer usuario al aparecer el componente</td></tr><tr><td>Estado de carga</td><td><code class="inline">cargando</code>, con <code class="inline">return</code> anticipado</td></tr><tr><td>Estado de error y <code class="inline">.catch()</code></td><td>Aviso cuando falla la URL del usuario</td></tr><tr><td>Efecto que depende de un valor (<code class="inline">[id]</code>)</td><td>Volver a pedir usuario al cambiar de ficha</td></tr><tr><td>Limpieza (<code class="inline">return () =&gt; ...</code>)</td><td>Parar el cronómetro antes de reiniciarlo</td></tr><tr><td>Formulario controlado con objeto de estado</td><td>Campos <code class="inline">autor</code> y <code class="inline">texto</code> del comentario</td></tr><tr><td>Validación con mensaje de error</td><td>Comentario vacío al enviar</td></tr></tbody></table></div><div class="callout">
+<div class="callout-title">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+Las tres ideas que hay que llevarse
+</div>
+<p><strong>1.</strong> Si algo no es dibujar JSX (pedir datos, un temporizador, cambiar el título), va en un <code class="inline">useEffect</code>, y su array de dependencias decide cuándo se repite. <strong>2.</strong> Un <code class="inline">useEffect</code> que deja algo &laquo;en marcha&raquo; debe devolver una función de limpieza. <strong>3.</strong> En un formulario controlado, el estado manda siempre: el input solo lo muestra, y se valida antes de dar el envío por bueno.</p>
+</div><details class="solucion">
+<summary>Ver el código completo de <code class="inline">src/App.tsx</code></summary>
+<div class="code-panel">
+<div class="term-bar"><span></span><span></span><span></span></div>
+<pre><code><span class="kw">import</span> { <span class="kw">useEffect</span>, <span class="kw">useState</span> } <span class="kw">from</span> <span class="str">"react"</span>;
+
+<span class="kw">function</span> FichaUsuario() {
+  <span class="kw">const</span> [id, setId] = <span class="kw">useState</span>(1);
+  <span class="kw">const</span> [nombre, setNombre] = <span class="kw">useState</span>(<span class="str">""</span>);
+  <span class="kw">const</span> [cargando, setCargando] = <span class="kw">useState</span>(true);
+  <span class="kw">const</span> [error, setError] = <span class="kw">useState</span>(false);
+  <span class="kw">const</span> [segundos, setSegundos] = <span class="kw">useState</span>(0);
+  <span class="kw">const</span> [comentarios, setComentarios] = <span class="kw">useState</span>&lt;<span class="tag">string</span>[]&gt;([]);
+  <span class="kw">const</span> [comentario, setComentario] = <span class="kw">useState</span>({ autor: <span class="str">""</span>, texto: <span class="str">""</span> });
+  <span class="kw">const</span> [errorComentario, setErrorComentario] = <span class="kw">useState</span>(<span class="str">""</span>);
+
+  <span class="kw">useEffect</span>(() =&gt; {
+    setCargando(true);
+    setError(false);
+    fetch(<span class="str">`https://jsonplaceholder.typicode.com/users/${id}`</span>)
+      .then((res) =&gt; res.json())
+      .then((datos) =&gt; {
+        setNombre(datos.name);
+        setCargando(false);
+      })
+      .catch(() =&gt; {
+        setError(true);
+        setCargando(false);
+      });
+  }, [id]);
+
+  <span class="kw">useEffect</span>(() =&gt; {
+    setSegundos(0);
+    <span class="kw">const</span> intervalo = setInterval(() =&gt; setSegundos((s) =&gt; s + 1), 1000);
+    <span class="kw">return</span> () =&gt; clearInterval(intervalo);
+  }, [id]);
+
+  <span class="kw">function</span> cambiar(campo: <span class="str">"autor"</span> | <span class="str">"texto"</span>, valor: string) {
+    setComentario({ ...comentario, [campo]: valor });
+  }
+
+  <span class="kw">function</span> enviar(e: React.FormEvent) {
+    e.preventDefault();
+    <span class="kw">if</span> (comentario.autor.trim() === <span class="str">""</span> || comentario.texto.trim() === <span class="str">""</span>) {
+      setErrorComentario(<span class="str">"Rellena tu nombre y el comentario"</span>);
+      <span class="kw">return</span>;
+    }
+    setErrorComentario(<span class="str">""</span>);
+    setComentarios([...comentarios, <span class="str">`${comentario.autor}: ${comentario.texto}`</span>]);
+    setComentario({ autor: <span class="str">""</span>, texto: <span class="str">""</span> });
+  }
+
+  <span class="kw">if</span> (cargando) <span class="kw">return</span> &lt;<span class="tag">p</span>&gt;Cargando…&lt;/<span class="tag">p</span>&gt;;
+  <span class="kw">if</span> (error) <span class="kw">return</span> &lt;<span class="tag">p</span>&gt;No se ha podido cargar el usuario.&lt;/<span class="tag">p</span>&gt;;
+
+  <span class="kw">return</span> (
+    &lt;<span class="tag">div</span>&gt;
+      &lt;<span class="tag">p</span>&gt;Usuario: {nombre}&lt;/<span class="tag">p</span>&gt;
+      &lt;<span class="tag">p</span>&gt;Llevas {segundos} s viendo esta ficha&lt;/<span class="tag">p</span>&gt;
+      &lt;<span class="tag">button</span> <span class="prop">onClick</span>={() =&gt; setId(id + 1)}&gt;Ver otro usuario&lt;/<span class="tag">button</span>&gt;
+
+      &lt;<span class="tag">form</span> <span class="prop">onSubmit</span>={enviar}&gt;
+        &lt;<span class="tag">input</span> <span class="prop">value</span>={comentario.autor} <span class="prop">onChange</span>={(e) =&gt; cambiar(<span class="str">"autor"</span>, e.target.value)} <span class="prop">placeholder</span>=<span class="str">"Tu nombre"</span> /&gt;
+        &lt;<span class="tag">input</span> <span class="prop">value</span>={comentario.texto} <span class="prop">onChange</span>={(e) =&gt; cambiar(<span class="str">"texto"</span>, e.target.value)} <span class="prop">placeholder</span>=<span class="str">"Comentario"</span> /&gt;
+        &lt;<span class="tag">button</span> <span class="kw">type</span>=<span class="str">"submit"</span>&gt;Comentar&lt;/<span class="tag">button</span>&gt;
+        {errorComentario &amp;&amp; &lt;<span class="tag">p</span> <span class="prop">className</span>=<span class="str">"error"</span>&gt;{errorComentario}&lt;/<span class="tag">p</span>&gt;}
+      &lt;/<span class="tag">form</span>&gt;
+      &lt;<span class="tag">ul</span>&gt;
+        {comentarios.map((c, i) =&gt; (
+          &lt;<span class="tag">li</span> <span class="prop">key</span>={i}&gt;{c}&lt;/<span class="tag">li</span>&gt;
+        ))}
+      &lt;/<span class="tag">ul</span>&gt;
+    &lt;/<span class="tag">div</span>&gt;
+  );
+}
+
+<span class="kw">function</span> App() {
+  <span class="kw">return</span> &lt;<span class="tag">FichaUsuario</span> /&gt;;
+}
+
+<span class="kw">export</span> <span class="kw">default</span> App;</code></pre>
+</div>
+</details><h4 style="font-family:'Lexend',sans-serif;margin:18px 0 8px;">Si algo no funciona</h4><div class="trouble" style="margin-top:14px">
+<div class="trouble-item"><div class="q">Se queda en &laquo;Cargando&hellip;&raquo; para siempre</div><p>O la URL está mal escrita (revisa el paso 3), o falta el <code class="inline">.catch()</code> y un error de red no se está gestionando.</p></div>
+<div class="trouble-item"><div class="q">Al pulsar &laquo;Ver otro usuario&raquo;, el cronómetro no vuelve a 0</div><p>Revisa que el segundo <code class="inline">useEffect</code> tenga <code class="inline">[id]</code> como dependencia, no <code class="inline">[]</code>: si no, nunca se vuelve a ejecutar y no hay limpieza que dispare.</p></div>
+<div class="trouble-item"><div class="q">Error: &laquo;Rendered more hooks than during the previous render&raquo;</div><p>Hay un hook (<code class="inline">useState</code> o <code class="inline">useEffect</code>) escrito <strong>después</strong> de un <code class="inline">return</code> anticipado. Los hooks van siempre arriba del todo, antes de cualquier <code class="inline">if (...) return</code>.</p></div>
+<div class="trouble-item"><div class="q">El comentario se guarda aunque esté vacío</div><p>Falta el <code class="inline">return;</code> dentro del <code class="inline">if</code> de validación, o se ha puesto después de guardar el comentario en vez de antes.</p></div>
+</div>
+      </div>
     </div>
   </section>
 
